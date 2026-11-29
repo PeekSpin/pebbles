@@ -52,8 +52,8 @@ export function sizeFieldId(key: string, size: string) {
   return key + "-size-" + encodeURIComponent(size);
 }
 
-export function saleVariants(color: EditorColor, fields: BaseFields, isPreorder = false) {
-  const singleStock = fields.category === "Sarees" || isPreorder;
+export function saleVariants(color: EditorColor, fields: BaseFields) {
+  const singleStock = fields.category === "Sarees";
   const code = color.code || color.name.trim();
   return sizeRows(color, singleStock)
     .filter(v => v.id || v.sku.trim() || v.stockQuantity || v.priceOverride || singleStock)
@@ -63,7 +63,7 @@ export function saleVariants(color: EditorColor, fields: BaseFields, isPreorder 
 const pricePattern = /^\d{1,10}(\.\d{1,2})?$/;
 export const hexPattern = /^#[0-9a-f]{6}$/i;
 
-export function editorErrors(fields: BaseFields, colors: EditorColor[], isPreorder = false) {
+export function editorErrors(fields: BaseFields, colors: EditorColor[]) {
   const errors: Record<string, string> = {};
   if (!fields.name.trim()) errors.name = "Enter a product name.";
   if (!fields.sku.trim()) errors.sku = "Enter a product SKU.";
@@ -78,8 +78,8 @@ export function editorErrors(fields: BaseFields, colors: EditorColor[], isPreord
     else if (codes.has(code)) errors[c.key+"-name"] = "This colour code is already in use.";
     codes.add(code);
     if (c.hex && !hexPattern.test(c.hex)) errors[c.key+"-hex"] = "Enter a six-digit HEX value, such as #A7B694.";
-    const variants = saleVariants(c, fields, isPreorder);
-    if ((fields.category === "Sarees" || isPreorder) && (variants.length !== 1 || variants[0].size !== "One Size"))
+    const variants = saleVariants(c, fields);
+    if (fields.category === "Sarees" && (variants.length !== 1 || variants[0].size !== "One Size"))
       errors[c.key+"-sizes"] = "Keep one One Size stock row for this colour.";
     for (const v of variants) {
       const id = sizeFieldId(c.key, v.size);
@@ -108,7 +108,7 @@ export function productRequest(fields: BaseFields, colors: EditorColor[], revisi
     });
     return {
       id: color.id, code: color.code || color.name.trim(), name: color.name.trim(),
-      hex: color.hex || null, variants: saleVariants(color, fields, isPreorder), images: retained, imageOrder,
+      hex: color.hex || null, variants: saleVariants(color, fields), images: retained, imageOrder,
     };
   });
   form.set("colors", JSON.stringify(payload));
