@@ -15,7 +15,7 @@ export function useCart() {
   }, []);
   return items;
 }
-type Quote = CartItem & { available: number };
+type Quote = CartItem & { available: number; imageUrl?: string | null };
 export function useQuotedCart(directCheckout = false) {
   const items = useCart();
   const [directItem, setDirectItem] = useState<CartItem[] | null>(null);
@@ -77,7 +77,11 @@ export function useQuotedCart(directCheckout = false) {
   const fresh = state?.source === quoteItems && !state.error;
   const lines = fresh
     ? state.lines
-    : quoteItems.map((i) => ({ ...i, available: 0 }));
+    : quoteItems.map((i) => ({
+        ...i,
+        available: 0,
+        imageUrl: state?.lines.find(line => line.variantId === i.variantId)?.imageUrl,
+      }));
   return {
     lines,
     ready:
