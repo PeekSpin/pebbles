@@ -5,7 +5,7 @@ import { FormEvent, useState } from "react";
 
 import { StoreShell, useRequireAuth } from "../components/store";
 import {useQuotedCart} from "../lib/use-cart";
-import {updateCart,subtractPurchased} from "../lib/cart";
+import {clearDirectCheckoutItem,updateCart,subtractPurchased} from "../lib/cart";
 import { money } from "../lib/format";
 
 declare global {
@@ -23,9 +23,11 @@ declare global {
   }
 }
 
-export default function CheckoutPage() {
-  const {lines,ready,error:quoteError}=useQuotedCart();
+export default function CheckoutPage({ searchParams }: { searchParams: { buyNow?: string } }) {
+  const directCheckout = searchParams.buyNow === "1";
+  const {lines,ready,error:quoteError,directCheckoutLoaded}=useQuotedCart(directCheckout);
   const subtotal=lines.reduce((t,i)=>t+i.price*i.quantity,0);
+  const availabilityHref=directCheckout && lines[0] ? `/products/${lines[0].productId}` : "/cart";
   const [error, setError] = useState("");
   const [processing, setProcessing] = useState(false);
   const requireAuth = useRequireAuth();
@@ -79,7 +81,8 @@ export default function CheckoutPage() {
             setProcessing(false);
             return;
           }
-          updateCart(current=>subtractPurchased(current,lines));
+          if (directCheckout) clearDirectCheckoutItem(window.sessionStorage);
+          else updateCart(current=>subtractPurchased(current,lines));
           sessionStorage.removeItem(sessionKey);
           window.location.href = `/orders/${result.order_id}`;
           } catch { setError("Payment status could not be loaded. Check your orders before paying again."); setProcessing(false); }
@@ -93,5 +96,5 @@ export default function CheckoutPage() {
     }
   };
 
-  return <><Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" /><StoreShell><div className="checkout-page"><div><p className="eyebrow">Almost yours</p><h1>Complete your <em>order.</em></h1>{error && <p className="form-error">{error}</p>}{quoteError && <p role="alert">{quoteError}</p>}{!lines.length ? <p className="empty-state">Your cart is empty. Add a product before checking out.</p> : <form onSubmit={submit}><h2>Delivery details</h2><div className="field-row"><label className="field"><span>First name</span><input name="firstName" required /></label><label className="field"><span>Last name</span><input name="lastName" required /></label></div><label className="field"><span>Phone</span><input name="phone" type="tel" required /></label><label className="field"><span>Address</span><input name="address" required /></label><div className="field-row"><label className="field"><span>City</span><input name="city" required /></label><label className="field"><span>Pincode</span><input name="pincode" inputMode="numeric" required /></label></div><h2>Payment method</h2><label className="payment-option"><input type="radio" defaultChecked name="payment" /> Razorpay secure checkout <span>Cards, UPI &amp; net banking</span></label><button className="button dark-button" type="submit" disabled={processing || !ready}>{processing ? "Opening payment..." : "Pay securely"} <span>↗</span></button></form>}</div>{lines.length>0 && <aside className="checkout-aside"><p className="eyebrow">Order summary</p>{lines.map(item=><section key={item.variantId}><h3>{item.name}</h3><p>{item.colorName} · {item.size} · {item.quantity} × {money(item.price)}</p></section>)}{!ready && <a href="/cart">Review availability in your cart</a>}<div><span>Subtotal</span><strong>{money(subtotal)}</strong></div><div><span>Shipping</span><strong>Free</strong></div><hr /><div><span>Total</span><strong>{money(subtotal)}</strong></div></aside>}</div></StoreShell></>;
+  return <><Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" /><StoreShell><div className="checkout-page"><div><p className="eyebrow">Almost yours</p><h1>Complete your <em>order.</em></h1>{error && <p className="form-error">{error}</p>}{quoteError && <p role="alert">{quoteError}</p>}{directCheckout && !directCheckoutLoaded ? <p role="status">Loading your selected product…</p> : !lines.length ? <p className="empty-state">{directCheckout ? "The selected product is no longer available for checkout. Return to the product page and try again." : "Your cart is empty. Add a product before checking out."}</p> : <form onSubmit={submit}><h2>Delivery details</h2><div className="field-row"><label className="field"><span>First name</span><input name="firstName" required /></label><label className="field"><span>Last name</span><input name="lastName" required /></label></div><label className="field"><span>Phone</span><input name="phone" type="tel" required /></label><label className="field"><span>Address</span><input name="address" required /></label><div className="field-row"><label className="field"><span>City</span><input name="city" required /></label><label className="field"><span>Pincode</span><input name="pincode" inputMode="numeric" required /></label></div><h2>Payment method</h2><label className="payment-option"><input type="radio" defaultChecked name="payment" /> Razorpay secure checkout <span>Cards, UPI &amp; net banking</span></label><button className="button dark-button" type="submit" disabled={processing || !ready}>{processing ? "Opening payment..." : "Pay securely"} <span>↗</span></button></form>}</div>{lines.length>0 && <aside className="checkout-aside"><p className="eyebrow">Order summary</p>{lines.map(item=><section key={item.variantId}><h3>{item.name}</h3><p>{item.colorName} · {item.size} · {item.quantity} × {money(item.price)}</p></section>)}{!ready && <a href={availabilityHref}>{directCheckout ? "Review product availability" : "Review availability in your cart"}</a>}<div><span>Subtotal</span><strong>{money(subtotal)}</strong></div><div><span>Shipping</span><strong>Free</strong></div><hr /><div><span>Total</span><strong>{money(subtotal)}</strong></div></aside>}</div></StoreShell></>;
 }

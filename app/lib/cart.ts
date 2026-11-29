@@ -9,19 +9,41 @@ export type CartItem = {
   quantity: number;
 };
 const key = "pebbles-cart-v2";
-function valid(item: CartItem) {
+const directCheckoutKey = "pebbles-direct-checkout";
+function valid(item: unknown): item is CartItem {
+  if (!item || typeof item !== "object") return false;
+  const row = item as Record<string, unknown>;
   return (
-    item &&
-    typeof item.variantId === "string" &&
-    !!item.variantId &&
-    typeof item.productId === "string" &&
-    typeof item.name === "string" &&
-    typeof item.sku === "string" &&
-    typeof item.size === "string" &&
-    Number.isFinite(item.price) &&
-    Number.isSafeInteger(item.quantity) &&
-    item.quantity > 0
+    typeof row.variantId === "string" &&
+    !!row.variantId &&
+    typeof row.productId === "string" &&
+    typeof row.name === "string" &&
+    typeof row.sku === "string" &&
+    typeof row.size === "string" &&
+    (row.colorName === undefined || typeof row.colorName === "string") &&
+    typeof row.price === "number" &&
+    Number.isFinite(row.price) &&
+    typeof row.quantity === "number" &&
+    Number.isSafeInteger(row.quantity) &&
+    row.quantity > 0
   );
+}
+export function saveDirectCheckoutItem(storage: Storage, item: CartItem) {
+  if (!valid(item)) throw new Error("Invalid checkout item");
+  storage.setItem(directCheckoutKey, JSON.stringify(item));
+}
+export function readDirectCheckoutItem(storage: Storage): CartItem | null {
+  try {
+    const raw = storage.getItem(directCheckoutKey);
+    if (!raw) return null;
+    const item: unknown = JSON.parse(raw);
+    return valid(item) ? item : null;
+  } catch {
+    return null;
+  }
+}
+export function clearDirectCheckoutItem(storage: Storage) {
+  storage.removeItem(directCheckoutKey);
 }
 export function readCart(storage: Storage): CartItem[] {
   try {

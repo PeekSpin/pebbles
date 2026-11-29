@@ -1,7 +1,14 @@
 import {chooseColor, chooseSize} from "../app/lib/catalog-selection";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mergeItem, readCart, subtractPurchased } from "../app/lib/cart";
+import {
+  clearDirectCheckoutItem,
+  mergeItem,
+  readCart,
+  readDirectCheckoutItem,
+  saveDirectCheckoutItem,
+  subtractPurchased,
+} from "../app/lib/cart";
 import { checkoutLines, paise, rupees } from "../server/validators/checkout";
 import { parseVariants, validateColors } from "../server/validators/catalog";
 import { validSignature } from "../server/services/razorpay";
@@ -49,6 +56,22 @@ test("legacy cart uses its quantity and a removed legacy item stays removed", ()
     assert.equal(values.has("pebbles-cart-item"), false);
     assert.equal(readCart(storage)[0]?.quantity ?? 0, count);
   }
+});
+test("direct checkout saves only the selected product without changing the cart", () => {
+  const values = new Map<string, string>();
+  values.set("pebbles-cart-v2", JSON.stringify([item]));
+  const storage = {
+    getItem: (k: string) => values.get(k) ?? null,
+    setItem: (k: string, v: string) => values.set(k, v),
+    removeItem: (k: string) => values.delete(k),
+  } as unknown as Storage;
+  const bag = [item];
+  const directItem = { ...item, variantId: randomUUID(), quantity: 1 };
+  saveDirectCheckoutItem(storage, directItem);
+  assert.deepEqual(readDirectCheckoutItem(storage), directItem);
+  assert.deepEqual(readCart(storage), bag);
+  clearDirectCheckoutItem(storage);
+  assert.equal(readDirectCheckoutItem(storage), null);
 });
 test("checkout consolidates repeated lines and rejects conflicting products, prices and quantities", () => {
   assert.equal(checkoutLines([item, item])[0].quantity, 4);

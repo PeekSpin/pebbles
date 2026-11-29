@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth, useClerk } from "@clerk/nextjs";
 import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { mergeItem,updateCart } from "../lib/cart";
+import { mergeItem, saveDirectCheckoutItem, updateCart } from "../lib/cart";
 import {useCart} from "../lib/use-cart";
 import {chooseColor, chooseSize} from "../lib/catalog-selection";
 import { money } from "../lib/format";
@@ -269,7 +269,9 @@ export function ProductListing({ products: listedProducts, category, color, size
 }
 
 export function ProductDetail({ product, initialColor, initialSize }: { product: Product; initialColor?: string; initialSize?: string }) {
+  const router = useRouter();
   const [added, setAdded] = useState(false);
+  const [purchaseError, setPurchaseError] = useState("");
   const colors=product.colors ?? [];
   const [colorId,setColorId]=useState(chooseColor(colors, initialColor, initialSize)?.id ?? "");
   const color=colors.find(c=>c.id===colorId);
@@ -285,6 +287,19 @@ export function ProductDetail({ product, initialColor, initialSize }: { product:
     updateCart(items=>mergeItem(items,{productId:product.id,variantId:selectedVariant.id,name:product.name,
       colorName:color.name,size:selectedSize,sku:selectedVariant.sku,price,quantity:1}));
     setAdded(true);
+  };
+  const buyNow=async ()=>{
+    if(!selectedVariant || !color || !(await requireAuth())) return;
+    try {
+      saveDirectCheckoutItem(window.sessionStorage,{productId:product.id,variantId:selectedVariant.id,name:product.name,
+        colorName:color.name,size:selectedSize,sku:selectedVariant.sku,price,quantity:1});
+      router.push("/checkout?buyNow=1");
+    } catch (error) {
+      console.error("Unable to start direct checkout.", error);
+      setPurchaseError(product.isPreorder
+        ? "Unable to start checkout. Please try again."
+        : "Unable to start checkout. Please try adding the item to your bag.");
+    }
   };
   const gallery=color?.images ?? [];
   const [selectedImage, setSelectedImage] = useState(gallery[0]?.imageUrl ?? "");
@@ -356,9 +371,23 @@ export function ProductDetail({ product, initialColor, initialSize }: { product:
       </ul>
     </section>
   )}
-  <button className="button dark-button add-button" disabled={!selectedVariant} onClick={addProductToCart}>
-    {added ? "Added to bag ✓" : product.isPreorder ? "Pre-order" : "Add to bag"} <span>↗</span>
-  </button>
+  {purchaseError && <p className="form-error" role="alert">{purchaseError}</p>}
+  <div className="product-purchase-actions">
+    {product.isPreorder ? (
+      <button className="button dark-button buy-now-button" disabled={!selectedVariant} onClick={buyNow}>
+        Pre-order <span>↗</span>
+      </button>
+    ) : (
+      <>
+        <button className="button dark-button add-button" disabled={!selectedVariant} onClick={addProductToCart}>
+          {added ? "Added to bag ✓" : "Add to bag"} <span>↗</span>
+        </button>
+        <button className="button dark-button buy-now-button" disabled={!selectedVariant} onClick={buyNow}>
+          Buy now <span>↗</span>
+        </button>
+      </>
+    )}
+  </div>
   <div className="detail-notes">
     <p><b>Material</b><span>100% cotton, naturally dyed</span></p>
     <p><b>Care</b><span>Gentle machine wash, dry in shade</span></p>
