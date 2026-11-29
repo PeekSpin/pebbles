@@ -9,13 +9,13 @@ import { mergeItem, saveDirectCheckoutItem, updateCart } from "../lib/cart";
 import {useCart} from "../lib/use-cart";
 import {chooseColor, chooseSize} from "../lib/catalog-selection";
 import { money } from "../lib/format";
-import { normalizeProductCategory, productCategories } from "../lib/product-categories";
 
 import { ScrollEditorial } from "./ScrollEditorial";
 import { ShopByVideo } from "./ShopByVideo";
 import { GoogleReviews } from "./GoogleReviews";
 import { WearOurStory } from "./WearOurStory";
 import { HeaderButterfly } from "./HeaderButterfly";
+import { ProductFilters, type ProductFilterValues } from "./ProductFilters";
 
 export type Product = {
   id: string;
@@ -218,31 +218,33 @@ export function PageIntro({ eyebrow, title, description }: { eyebrow: string; ti
   return <section className="page-intro"><p className="eyebrow">{eyebrow}</p><h1>{title}</h1>{description && <p>{description}</p>}</section>;
 }
 
-export function ProductListing({ products: listedProducts, category, color, size, colors, query, page, totalPages }: { products: Product[]; category?: string; color?: string; size?: string; colors: Array<{ name: string | null; hex: string | null }>; query?: string; page: number; totalPages: number }) {
-  const activeCategory = normalizeProductCategory(category).toLowerCase() || undefined;
+export function ProductListing({ products: listedProducts, category, color, size, preorder = false, colors, query, page, totalPages }: {
+  products: Product[]; category?: string; color?: string; size?: string; preorder?: boolean;
+  colors: Array<{ name: string | null; hex: string | null }>; query?: string; page: number; totalPages: number;
+}) {
   const router = useRouter();
+  const filterButton = useRef<HTMLButtonElement>(null);
   const [searchTerm, setSearchTerm] = useState(query ?? "");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [resultsLoading, setResultsLoading] = useState(false);
-  const params = (nextPage: number, nextCategory = category, nextColor = color, nextSize = size, nextQuery = query) => {
+  const params = (nextPage: number, nextCategory = category, nextColor = color, nextSize = size, nextQuery = query, nextPreorder = preorder) => {
     const search = new URLSearchParams();
     if (nextCategory) search.set("category", nextCategory);
     if (nextColor) search.set("color", nextColor);
     if (nextSize) search.set("size", nextSize);
     if (nextQuery) search.set("query", nextQuery);
+    if (nextPreorder) search.set("preorder", "true");
     if (nextPage > 1) search.set("page", String(nextPage));
-    return `/products${search.toString() ? `?${search}` : ""}`;
+    return '/products' + (search.size ? '?' + search.toString() : '');
   };
   useEffect(() => {
     setSearchTerm(query ?? "");
     setResultsLoading(false);
-  }, [query, category, color, size]);
-  useEffect(() => {
-    setResultsLoading(false);
-  }, [listedProducts]);
+  }, [query, category, color, size, preorder]);
+  useEffect(() => { setResultsLoading(false); }, [listedProducts]);
   const updateSearchTerm = (value: string) => {
     setSearchTerm(value);
-    setResultsLoading(true);
+    setResultsLoading(value.trim() !== (query ?? "").trim());
   };
   useEffect(() => {
     const normalizedSearch = searchTerm.trim();
@@ -251,21 +253,68 @@ export function ProductListing({ products: listedProducts, category, color, size
       router.replace(params(1, category, color, size, normalizedSearch), { scroll: false });
     }, 350);
     return () => window.clearTimeout(timeout);
-  }, [searchTerm, query, category, color, size, router]);
+  }, [searchTerm, query, category, color, size, preorder, router]);
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setResultsLoading(true);
-    router.replace(params(1, category, color, size, searchTerm.trim()), { scroll: false });
+    const href = params(1, category, color, size, searchTerm.trim());
+    if (href !== params(page)) {
+      setResultsLoading(true);
+      router.replace(href, { scroll: false });
+    }
   };
-  const activeFilterCount = [category, color, size].filter(Boolean).length;
-  const clearFilters = () => {
+  const activeFilterCount = [category, color, size, preorder].filter(Boolean).length;
+  const closeFilters = () => {
     setFiltersOpen(false);
-    setResultsLoading(true);
-    const search = new URLSearchParams();
-    if (query?.trim()) search.set("query", query.trim());
-    router.push(`/products${search.toString() ? `?${search}` : ""}`, { scroll: false });
+    filterButton.current?.focus();
   };
-  return <StoreShell><PageIntro eyebrow="The collection" title={<>Dressed for <em>every day.</em></>} description="Kurtas, sarees and tops made with beautiful textiles and an easy point of view." /><section className="listing-section"><form className="listing-toolbar" onSubmit={submitSearch}>  <div className="listing-search-field"><input name="query" value={searchTerm} onChange={(event) => updateSearchTerm(event.target.value)} placeholder="Search products..." aria-label="Search products" /><button className="listing-search-button" type="submit">Search</button></div><div className="listing-filter-actions"><button className={`filter-toggle${filtersOpen ? " active" : ""}`} type="button" aria-expanded={filtersOpen} aria-controls="product-filters" onClick={() => setFiltersOpen((open) => !open)}>Filter products{activeFilterCount > 0 && <span aria-label={`${activeFilterCount} active filters`}>{activeFilterCount}</span>}<span aria-hidden="true">⌄</span></button></div></form>{filtersOpen &&   <div className="product-filters" id="product-filters" aria-label="Product filters"><div className="product-filter-header"><span>Refine your results</span>{activeFilterCount > 0 && <button className="filter-clear" type="button" onClick={clearFilters}>Clear filters</button>}</div><div className="product-filter-group"><span className="product-filter-heading">Category</span><div className="filter-buttons">{["All", ...productCategories].map((item) =>   <Link scroll={false} onClick={() => setResultsLoading(true)} className={(activeCategory ?? "all") === item.toLowerCase() ? "active" : ""} key={item} href={params(1, item === "All" ? "" : item)}>{item}</Link>)}</div></div><label className="listing-filter"><span>Color</span>  <select value={color ?? ""} onChange={(event) => { setResultsLoading(true); router.push(params(1, category, event.target.value, size), { scroll: false }); }}><option value="">All colors</option>{colors.map((option) => <option value={option.name ?? ""} key={`${option.name}-${option.hex}`}>{option.name}</option>)}</select></label><label className="listing-filter"><span>Size</span>  <select value={size ?? ""} onChange={(event) => { setResultsLoading(true); router.push(params(1, category, color, event.target.value), { scroll: false }); }}><option value="">All sizes</option>{  ["M", "L", "XL", "XXL", "3XL", "One Size"].map((option) => <option value={option} key={option}>{option}</option>)}</select></label></div>}<div className={`product-results${resultsLoading ? " is-loading" : ""}`} aria-busy={resultsLoading}>{resultsLoading && <div className="product-results-loading" role="status" aria-live="polite"><div className="loading-mark" aria-hidden="true"><span /><span /><span /></div><span className="visually-hidden">Loading products</span></div>}<div className="product-grid product-grid-list">{listedProducts.map((product) => <ProductCard key={product.id} product={product} color={color} size={size} />)}</div>{!resultsLoading && !listedProducts.length && <p className="empty-state">No pieces found. Try another search.</p>}</div>{totalPages > 1 && <nav className="pagination" aria-label="Product pages">{Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => <Link className={number === page ? "active" : ""} href={params(number)} key={number}>{number}</Link>)}</nav>}</section></StoreShell>;
+  const applyFilters = (values: ProductFilterValues) => {
+    closeFilters();
+    const href = params(1, values.category, values.color, values.size, searchTerm.trim(), values.preorder);
+    if (href !== params(page)) {
+      setResultsLoading(true);
+      router.push(href, { scroll: false });
+    }
+  };
+
+  return (
+    <StoreShell>
+      <PageIntro eyebrow="The collection" title={<>Dressed for <em>every day.</em></>} description="Kurtas, sarees and tops made with beautiful textiles and an easy point of view." />
+      <section className="listing-section">
+        <form className="listing-toolbar" onSubmit={submitSearch}>
+          <div className="listing-search-field">
+            <input name="query" value={searchTerm} onChange={event => updateSearchTerm(event.target.value)} placeholder="Search products..." aria-label="Search products" />
+            <button className="listing-search-button" type="submit">Search</button>
+          </div>
+          <div className="listing-filter-actions">
+            <button ref={filterButton} className={'filter-toggle' + (filtersOpen || activeFilterCount ? ' active' : '')} type="button" aria-haspopup="dialog" aria-expanded={filtersOpen} aria-controls="product-filters" onClick={() => setFiltersOpen(true)}>
+              Filter products
+              {activeFilterCount > 0 && <span aria-label={activeFilterCount + ' active filters'}>{activeFilterCount}</span>}
+              <span aria-hidden="true">+</span>
+            </button>
+          </div>
+        </form>
+        {filtersOpen && <ProductFilters
+          initial={{ category: category ?? "", color: color ?? "", size: size ?? "", preorder }}
+          colors={colors} onApply={applyFilters} onClose={closeFilters}
+        />}
+        <div className={'product-results' + (resultsLoading ? ' is-loading' : '')} aria-busy={resultsLoading}>
+          {resultsLoading && <div className="product-results-loading" role="status" aria-live="polite">
+            <div className="loading-mark" aria-hidden="true"><span /><span /><span /></div>
+            <span className="visually-hidden">Loading products</span>
+          </div>}
+          <div className="product-grid product-grid-list">
+            {listedProducts.map(product => <ProductCard key={product.id} product={product} color={color} size={size} />)}
+          </div>
+          {!resultsLoading && !listedProducts.length && <p className="empty-state">No pieces found. Try another search.</p>}
+        </div>
+        {totalPages > 1 && <nav className="pagination" aria-label="Product pages">
+          {Array.from({ length: totalPages }, (_, index) => index + 1).map(number => (
+            <Link className={number === page ? "active" : ""} href={params(number)} key={number}>{number}</Link>
+          ))}
+        </nav>}
+      </section>
+    </StoreShell>
+  );
 }
 
 export function ProductDetail({ product, initialColor, initialSize }: { product: Product; initialColor?: string; initialSize?: string }) {

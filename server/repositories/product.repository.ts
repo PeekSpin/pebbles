@@ -48,11 +48,12 @@ async function withImageUrls(product: typeof products.$inferSelect) {
 
 export type StoreProduct = Awaited<ReturnType<typeof withImageUrls>>;
 
-export async function listStoreProducts(options: { category?: string; color?: string; size?: string; query?: string; page?: number; pageSize?: number } = {}) {
+export async function listStoreProducts(options: { category?: string; color?: string; size?: string; query?: string; preorder?: boolean; page?: number; pageSize?: number } = {}) {
   noStore();
   const pageSize = options.pageSize ?? 9;
   const page = Math.max(1, options.page ?? 1);
   const filters = [isNull(products.deletedAt)];
+  if (options.preorder) filters.push(eq(products.isPreorder, true));
   const category = options.category?.trim().toLowerCase();
   if (category) filters.push(inArray(sql`lower(trim(${products.category}))`, productCategoryFilterValues(category)));
   const color = options.color?.trim().toLowerCase();

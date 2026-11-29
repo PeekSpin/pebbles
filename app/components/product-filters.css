@@ -1,0 +1,63 @@
+.filter-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(460px, 100%);
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: -16px 0 70px #182b3d20;
+}
+.filter-drawer::backdrop { background: #182b3d66; }
+.filter-drawer[open] { animation: filter-slide-in .22s ease-out; }
+.filter-drawer-form { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.filter-drawer-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 88px;
+  padding: 20px 70px;
+  border-bottom: 1px solid var(--line);
+}
+.filter-drawer-header h2 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; }
+.filter-drawer-close { position: absolute; right: 18px; top: 22px; width: 44px; height: 44px; font-size: 30px; font-weight: 300; line-height: 1; }
+.filter-drawer-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 30px 32px; scrollbar-width: thin; }
+.filter-section { min-width: 0; margin: 0 0 32px; padding: 0; border: 0; }
+.filter-section:last-child { margin-bottom: 0; }
+.filter-section legend { width: 100%; margin-bottom: 17px; padding: 0; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+.filter-radio-row { display: flex; align-items: center; gap: 12px; min-height: 38px; cursor: pointer; }
+.filter-radio-row input, .filter-preorder-option input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.filter-radio-row span { color: var(--muted); line-height: 1.5; }
+.filter-radio-row input:checked + span { color: var(--ink); font-weight: 500; }
+.filter-all-colors { margin-bottom: 10px; }
+.filter-color-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px 10px; }
+.filter-color-option { position: relative; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 5px; cursor: pointer; }
+.filter-choice-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.filter-color-chip { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #182b3d26; border-radius: 50%; background: var(--cream); }
+.filter-color-name { max-width: 100%; font-size: 11px; text-align: center; line-height: 1.4; overflow-wrap: anywhere; }
+.filter-color-option input:checked + .filter-color-chip { outline: 1px solid var(--ink); outline-offset: 4px; }
+.filter-size-grid { display: flex; flex-wrap: wrap; gap: 9px; }
+.filter-size-option { position: relative; cursor: pointer; }
+.filter-size-option span { display: grid; place-items: center; min-width: 52px; min-height: 42px; padding: 9px 13px; border: 1px solid var(--line); font-size: 12px; }
+.filter-size-option input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.filter-preorder-option { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.filter-drawer-footer { display: flex; flex: none; align-items: center; gap: 22px; padding: 20px 28px max(20px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--paper); }
+.filter-reset { min-height: 46px; padding: 10px 0; font-size: 12px; text-decoration: underline; text-underline-offset: 4px; }
+.filter-apply { flex: 1; min-height: 48px; padding: 14px 18px; background: var(--ink); color: var(--paper); font-size: 12px; font-weight: 500; letter-spacing: .07em; }
+.filter-apply:hover { opacity: .88; }
+.filter-drawer button:focus-visible, .filter-drawer input:focus-visible, .filter-choice-input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 5px; }
+@keyframes filter-slide-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@media (max-width: 480px) {
+  .filter-drawer { width: min(420px, calc(100% - 20px)); }
+  .filter-drawer-header { min-height: 74px; }
+  .filter-drawer-close { top: 15px; right: 12px; }
+  .filter-drawer-content { padding: 24px; }
+  .filter-drawer-footer { padding-right: 24px; padding-left: 24px; gap: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .filter-drawer[open] { animation: none; } }
