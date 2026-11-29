@@ -5,7 +5,9 @@ import {
   products,
   productColors,
   productVariants as v,
+  productImages,
 } from "../../../../server/db/schema";
+import { getProductImageUrl } from "../../../../server/storage";
 import { availableStock } from "../../../../server/repositories/inventory";
 import { checkoutLines } from "../../../../server/validators/checkout";
 import { InputError } from "../../../../server/validators/catalog";
@@ -22,6 +24,13 @@ export async function POST(request: Request) {
         sku: v.sku,
         price: sql<string>`coalesce(${v.priceOverride},${products.price})`,
         available: availableStock,
+        imageKey: sql<string | null>`(
+          select ${productImages.imageUrl} from ${productImages}
+          where ${productImages.productColorId} = ${productColors.id}
+            and ${productImages.deletedAt} is null
+          order by ${productImages.sortOrder} asc, ${productImages.id} asc
+          limit 1
+        )`,
       })
       .from(v)
       .innerJoin(products, eq(v.productId, products.id))
@@ -38,13 +47,23 @@ export async function POST(request: Request) {
         ),
       );
     return NextResponse.json(
-      rows
+      await Promise.all(rows
         .filter((r) =>
           lines.some(
             (l) => l.productId === r.productId && l.variantId === r.variantId,
           ),
         )
-        .map((row) => ({ ...row, price: Number(row.price) })),
+        .map(async ({ imageKey, ...row }) => {
+          let imageUrl: string | null = null;
+          if (imageKey) {
+            try {
+              imageUrl = await getProductImageUrl(imageKey);
+            } catch {
+              console.error("[cart] Unable to sign product image");
+            }
+          }
+          return { ...row, price: Number(row.price), imageUrl };
+        })),
     );
   } catch (e) {
     if (e instanceof InputError || e instanceof SyntaxError)
