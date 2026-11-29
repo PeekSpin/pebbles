@@ -116,7 +116,7 @@ export async function handleProductForm(request: Request, productId?: string) {
         images: orderGallery(images, c.imageOrder),
       };
     });
-    validateColors(colors, base.category, base.isPreorder);
+    validateColors(colors, base.category);
     const revision = product
       ? legacy
         ? product.revision
