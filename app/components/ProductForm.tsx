@@ -102,7 +102,7 @@ export function ProductForm({ title, button, product }: {title:string; button:st
   const submitting = useRef(false);
   const active = colors.filter(c => c.active);
   const hasUploads = active.some(c => c.gallery.some(i => i.file));
-  const allErrors = editorErrors(fields, colors, isPreorder);
+  const allErrors = editorErrors(fields, colors);
   const errors = Object.fromEntries(Object.entries(allErrors).filter(([id]) => attempted || touched[id]));
   const update = (key: string, patch: Partial<EditorColor>) => setColors(prev => prev.map(c => c.key === key ? {...c,...patch} : c));
 
@@ -207,7 +207,7 @@ export function ProductForm({ title, button, product }: {title:string; button:st
               <div className="ce-card-body" hidden={!open} id={panelId}>
                 <div className="ce-colour-grid"><ColorSettings color={color} update={patch => update(color.key,patch)} errors={errors}/>
                   <ProductGalleryEditor items={color.gallery} onChange={gallery => update(color.key,{gallery})} disabled={saving || !color.active}/></div>
-                <ProductInventoryEditor color={color} singleStock={fields.category === "Sarees" || isPreorder} change={variants => update(color.key,{variants})} errors={errors}/>
+                <ProductInventoryEditor color={color} singleStock={fields.category === "Sarees"} change={variants => update(color.key,{variants})} errors={errors}/>
                 {!isDefault && <button type="button" className="ce-text-action" onClick={() => setColors(prev => [color,...prev.filter(c => c.key !== color.key)])}>Make default colour</button>}
               </div>
             </article>;

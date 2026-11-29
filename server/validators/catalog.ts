@@ -108,7 +108,7 @@ export function orderGallery<T>(images: T[], order: unknown): T[] {
   return order.map(index => images[index]);
 }
 
-export function validateColors(colors: ColorInput[], category: string, isPreorder = false) {
+export function validateColors(colors: ColorInput[], category: string) {
   if (!colors.length) throw new InputError("Add at least one colour");
   distinct(
     colors.map((c) => c.code),
@@ -134,9 +134,9 @@ export function validateColors(colors: ColorInput[], category: string, isPreorde
     if (c.hex && !/^#[0-9a-f]{6}$/i.test(c.hex))
       throw new InputError("Invalid colour hex code");
     if (
-      (category === "Sarees" || isPreorder) &&
+      category === "Sarees" &&
       (c.variants.length !== 1 || c.variants[0].size !== "One Size")
     )
-      throw new InputError("Each saree or preorder colour needs one One Size variant");
+      throw new InputError("Each saree colour needs one One Size variant");
   }
 }

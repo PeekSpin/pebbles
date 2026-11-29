@@ -270,10 +270,10 @@ export async function setColorInventory(
     if (!color)
       throw new Conflict("Choose an active colour belonging to this product");
     if (
-      (p.category?.toLowerCase() === "sarees" || p.isPreorder) &&
+      p.category?.toLowerCase() === "sarees" &&
       (variants.length !== 1 || variants[0].size !== "One Size")
     )
-      throw new Conflict("Sarees and preorder products require One Size");
+      throw new Conflict("Sarees require One Size");
     await lockProductStock(tx, id);
     await syncVariants(tx, id, color.id, variants, !colorId);
     await tx
