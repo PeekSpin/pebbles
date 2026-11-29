@@ -2,7 +2,7 @@
 
 ## Phase results from 18–19 November 2026
 
-| Phase | Files and behaviour | Verification |
+| Phase | Files and behaviour | Verifications |
 | --- | --- | --- |
 | 1. Database | `server/db/schema.ts`, `drizzle/0008_colour_inventory.sql`, `drizzle/meta/0008_snapshot.json`, appended journal entry, `scripts/variant-audit.sql`, `scripts/rehearse-variants.cjs` | The verified Neon development branch had zero audit findings. A rollback rehearsal compared all original columns for 9 products, 13 variants, 7 images and 2 users. Order, address and payment tables were empty. The persistent development upgrade then matched each prior migration hash and recorded entry 9. |
 | 2. Repositories and validation | `server/db/transaction.ts`, `server/repositories/inventory.ts`, `server/repositories/product.repository.ts`, `server/validators/catalog.ts`, `server/validators/checkout.ts` | TypeScript passed. Real Neon transactions exercised deterministic row locking, reservation visibility and atomic rollback. |
