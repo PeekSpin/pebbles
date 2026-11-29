@@ -34,10 +34,16 @@ export function editorColor(key: string, saved?: SavedColor): EditorColor {
   };
 }
 
-export function sizeRows(color: EditorColor, saree: boolean): VariantDraft[] {
-  if (saree && color.variants.length === 1) return [{ ...color.variants[0], size: "One Size" }];
-  if (saree && color.variants.length > 1) return color.variants;
-  if (saree) return initializeProductVariants([], true);
+export function sizeRows(color: EditorColor, singleStock: boolean): VariantDraft[] {
+  if (singleStock) {
+    if (color.variants.length === 1 && color.variants[0].size === "One Size")
+      return [{ ...color.variants[0] }];
+    return [{
+      size: "One Size",
+      sku: "",
+      stockQuantity: color.variants.reduce((total, variant) => total + variant.stockQuantity, 0),
+    }];
+  }
   const rows = initializeProductVariants(color.variants).map(v => color.variants.find(row => row.size === v.size) ?? v);
   return [...rows, ...color.variants.filter(v => !rows.some(row => row.size === v.size))];
 }
@@ -46,18 +52,18 @@ export function sizeFieldId(key: string, size: string) {
   return key + "-size-" + encodeURIComponent(size);
 }
 
-export function saleVariants(color: EditorColor, fields: BaseFields) {
-  const saree = fields.category === "Sarees";
+export function saleVariants(color: EditorColor, fields: BaseFields, isPreorder = false) {
+  const singleStock = fields.category === "Sarees" || isPreorder;
   const code = color.code || color.name.trim();
-  return sizeRows(color, saree)
-    .filter(v => v.id || v.sku.trim() || v.stockQuantity || v.priceOverride || saree)
+  return sizeRows(color, singleStock)
+    .filter(v => v.id || v.sku.trim() || v.stockQuantity || v.priceOverride || singleStock)
     .map(v => ({ ...v, sku: v.sku.trim() || [fields.sku.trim(), code, v.size === "One Size" ? "ONE" : v.size].join("-") }));
 }
 
 const pricePattern = /^\d{1,10}(\.\d{1,2})?$/;
 export const hexPattern = /^#[0-9a-f]{6}$/i;
 
-export function editorErrors(fields: BaseFields, colors: EditorColor[]) {
+export function editorErrors(fields: BaseFields, colors: EditorColor[], isPreorder = false) {
   const errors: Record<string, string> = {};
   if (!fields.name.trim()) errors.name = "Enter a product name.";
   if (!fields.sku.trim()) errors.sku = "Enter a product SKU.";
@@ -72,8 +78,9 @@ export function editorErrors(fields: BaseFields, colors: EditorColor[]) {
     else if (codes.has(code)) errors[c.key+"-name"] = "This colour code is already in use.";
     codes.add(code);
     if (c.hex && !hexPattern.test(c.hex)) errors[c.key+"-hex"] = "Enter a six-digit HEX value, such as #A7B694.";
-    const variants = saleVariants(c, fields);
-    if (fields.category === "Sarees" && variants.length !== 1) errors[c.key+"-sizes"] = "Keep one size row for this saree colour.";
+    const variants = saleVariants(c, fields, isPreorder);
+    if ((fields.category === "Sarees" || isPreorder) && (variants.length !== 1 || variants[0].size !== "One Size"))
+      errors[c.key+"-sizes"] = "Keep one One Size stock row for this colour.";
     for (const v of variants) {
       const id = sizeFieldId(c.key, v.size);
       if (!Number.isInteger(v.stockQuantity) || v.stockQuantity < 0 || v.stockQuantity > 2147483647)
@@ -101,7 +108,7 @@ export function productRequest(fields: BaseFields, colors: EditorColor[], revisi
     });
     return {
       id: color.id, code: color.code || color.name.trim(), name: color.name.trim(),
-      hex: color.hex || null, variants: saleVariants(color, fields), images: retained, imageOrder,
+      hex: color.hex || null, variants: saleVariants(color, fields, isPreorder), images: retained, imageOrder,
     };
   });
   form.set("colors", JSON.stringify(payload));
