@@ -107,8 +107,8 @@ export default function TermsAndConditionsPage() {
             <ul>
               <li><strong>Brand Name:</strong> Pebbles Boutique</li>
               <li><strong>Store Address:</strong> Kulakkada, Kerala, India</li>
-              <li><strong>Email:</strong> <a href="mailto:info@pebblesboutique.in">info@pebblesboutique.in</a></li>
-              <li><strong>Phone:</strong> [Insert Phone Number]</li>
+              <li><strong>Email:</strong> <a href="mailto:pebblesb356@gmail.com">pebblesb356@gmail.com</a></li>
+              <li><strong>Phone:</strong> <a href="tel:+916238013033">+91 62380 13033</a></li>
               <li><strong>Website:</strong> <a href="https://pebblesboutique.in">https://pebblesboutique.in</a></li>
             </ul>
           </section>
