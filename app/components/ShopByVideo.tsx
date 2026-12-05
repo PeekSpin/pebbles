@@ -232,7 +232,7 @@ export function ShopByVideo({ reels = shopByVideoReels, gallery = false }: { ree
       </div>}
     </div> : <p className="shop-by-video-empty">Coming soon.</p>}
     {!gallery && <div className="shop-by-video-follow-wrap">
-      <a className="button shop-by-video-follow" href="https://www.instagram.com/pebblesboutique_ksa?psln=MW0wN24wMDg2bmtkOQ==" target="_blank" rel="noopener noreferrer">
+      <a className="button shop-by-video-follow" href="https://www.instagram.com/pebblesboutique2024" target="_blank" rel="noopener noreferrer">
         Follow Us
       </a>
     </div>}
