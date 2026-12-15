@@ -123,7 +123,12 @@ export function SiteHeader() {
         <div className="header-menu-zone"><button className="mobile-menu" type="button" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen}>☰</button><span className="butterfly-anchor" ref={menuAnchorRef} aria-hidden="true" /></div>
         <Link href="/" className="wordmark" aria-label="Pebbles Boutique home"><Image className="wordmark-name" src="/images/pebbles-pebbles-wordmark-black-transparent.svg" alt="Pebbles" width={150} height={53} priority /></Link>
         <nav className={`nav-links ${menuOpen ? "nav-open" : ""}`}>
-          <Link href="/products">Shop</Link><Link href="/products?category=Sarees">Collections</Link><Link href="/about">About us</Link><Link href="/contact">Contact</Link><Link href="/orders">Orders</Link><AccountLink className="mobile-nav-account" />
+          <Link href="/products">Shop</Link>
+          <Link href="/collections">Collections</Link>
+          <Link href="/about">About us</Link>
+          <Link href="/contact">Contact</Link>
+          <Link href="/orders">Orders</Link>
+          <AccountLink className="mobile-nav-account" />
         </nav>
         <div className="header-actions"><Link className="search-link" href="/products" aria-label="Search"><SearchIcon /></Link><AccountLink className="account-link" aria-label="Account"><AccountIcon /></AccountLink><span className="butterfly-anchor" ref={cartAnchorRef} aria-hidden="true" /><Link className="bag-button" href="/cart" aria-label={`Open cart with ${count} items`}><CartIcon />{count > 0 && <span className="bag-count">{count}</span>}</Link></div>
         <HeaderButterfly headerRef={headerRef} menuAnchorRef={menuAnchorRef} cartAnchorRef={cartAnchorRef} />
@@ -198,7 +203,10 @@ function PromiseIcon({ type }: { type: "returns" | "shipping" | "payment" }) {
   return <svg className="promise-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 7 50 14v16c0 13-7 21-18 27-11-6-18-14-18-27V14L32 7Z" /><rect x="25" y="28" width="14" height="13" rx="2" /><path d="M28 28v-4a4 4 0 0 1 8 0v4" /></svg>;
 }
 
-export function HomePage({ products: latestProducts }: { products: Product[] }) {
+export function HomePage({ products: latestProducts, collectionTitleFontClassName }: {
+  products: Product[];
+  collectionTitleFontClassName: string;
+}) {
   const [activeSlide, setActiveSlide] = useState(0);
   const carouselSlides = [
     { src: "/images/carousel-image-0.png", alt: "The Chanderi Blue Collection", width: 1744, height: 608, fit: "cover" },
@@ -210,17 +218,39 @@ export function HomePage({ products: latestProducts }: { products: Product[] }) 
     const timer = window.setInterval(() => setActiveSlide((slide) => (slide + 1) % carouselSlides.length), 5000);
     return () => window.clearInterval(timer);
   }, [carouselSlides.length]);
-  return <><SiteHeader /><section className="hero-carousel" aria-label="Featured collection">{carouselSlides.map((slide, index) => <Image className={`hero-carousel-image ${index === activeSlide ? "active" : ""}`} key={slide.src} src={slide.src} alt={slide.alt} width={slide.width} height={slide.height} sizes="100vw" style={{ objectFit: slide.fit, backgroundColor: "#fff" }} priority={index === 0} />)}</section><section className="categories section-pad" id="collections"><div className="section-heading"><div><p className="eyebrow">Find your kind</p><h2>Explore our <em>world</em></h2></div></div><div className="category-grid"><Link className="category category-large" href="/products?category=Kurtis"><Image src="/images/category-kurtas.jpg" alt="Woman wearing a red kurti beside stone columns" fill sizes="(max-width: 800px) 100vw, 50vw" /><span>Kurtis</span></Link><Link className="category" href="/products?category=Sarees"><Image src="/images/category-sarees.jpg" alt="Woman wearing a navy and gold saree beside plants" fill sizes="(max-width: 800px) 50vw, 25vw" /><span>Sarees</span></Link><Link className="category" href="/products?category=Tops">
-  <Image
-    className="category-tops-image"
-    src="/images/category-tops-floral.jpg"
-    alt="Woman wearing a blue floral top"
-    width={6000}
-    height={4000}
-    sizes="(max-width: 800px) max(360px, 60vw), max(630px, 30vw)"
-  />
-  <span>Tops</span>
-</Link></div></section><section className="collection section-pad" id="shop"><div className="section-heading"><div><p className="eyebrow">Shop the edit</p><h2>Made for <em>every day</em></h2></div><Link className="text-link" href="/products">View all products</Link></div>{latestProducts.length ? <div className="product-grid">{latestProducts.map((product) => <ProductCard key={product.id} product={product} />)}</div> : <p className="empty-state">Products are coming soon.</p>}</section><ShopByVideo /><ScrollEditorial imageSrc="/images/editorial-saree.webp" imageAlt="Woman in a pink and gold saree by the sea" eyebrow="The collection" title="Wear Your Story." description="Timeless Indian styles, made for the woman you are." ctaHref="/products" ctaLabel="Shop Now" /><section className="story story-with-banner section-pad" id="story"><div><p className="eyebrow">About Pebbles Boutique</p><h2>Your <em>Style,</em> Your <em>Story.</em></h2></div><WearOurStory /><div className="story-copy"><p>At Pebbles Boutique, we bring together thoughtfully curated styles for everyday moments and special occasions. Discover pieces that celebrate your individuality, express your personality, and make every look uniquely yours.</p><p>Explore our latest collections and everyday inspirations on Instagram, or stay connected with us on Facebook.</p><div className="story-links"><a className="story-social-link" href="https://www.instagram.com/pebblesboutique2024" target="_blank" rel="noopener noreferrer" aria-label="Follow Pebbles Boutique on Instagram (opens in a new tab)"><Image className="story-social-icon" src="/images/social-instagram.svg" alt="" width={18} height={18} unoptimized /><span className="story-social-label">Follow on Instagram</span><span className="story-social-arrow" aria-hidden="true">↗</span></a><a className="story-social-link" href="https://www.facebook.com/share/1DsHE4o6HT/" target="_blank" rel="noopener noreferrer" aria-label="Connect with Pebbles Boutique on Facebook (opens in a new tab)"><Image className="story-social-icon" src="/images/social-facebook.svg" alt="" width={18} height={18} unoptimized /><span className="story-social-label">Connect on Facebook</span><span className="story-social-arrow" aria-hidden="true">↗</span></a></div></div></section><section className="manifesto promise-strip"><h2 className="promise-strip-title">The Pebbles promise</h2><div className="promise-grid"><div><PromiseIcon type="returns" /><h3>3–4 day returns &amp; exchanges</h3><p>Enjoy fast and easy returns and exchanges within 3–4 days.</p></div><div><PromiseIcon type="shipping" /><h3>Fast &amp; free shipping</h3><p>Your favourites arrive quickly with free shipping, made simple.</p></div><div><PromiseIcon type="payment" /><h3>Secure Online Payment</h3><p>Your payment is processed through Razorpay and verified before we confirm your order.</p></div></div></section><GoogleReviews /><SiteFooter /><MobileBottomNav /></>;
+  return <><SiteHeader /><section className="hero-carousel" aria-label="Featured collection">{carouselSlides.map((slide, index) => <Image className={`hero-carousel-image ${index === activeSlide ? "active" : ""}`} key={slide.src} src={slide.src} alt={slide.alt} width={slide.width} height={slide.height} sizes="100vw" style={{ objectFit: slide.fit, backgroundColor: "#fff" }} priority={index === 0} />)}</section>
+    <section className={"categories section-pad " + collectionTitleFontClassName} id="collections">
+      <div className="section-heading">
+        <div><p className="eyebrow">Find your kind</p><h2>Explore our <em>world</em></h2></div>
+      </div>
+      <div className="category-grid">
+        <Link className="category category-large" href="/products?category=Kurtis">
+          <Image src="/images/category-kurtas.jpg" alt="Woman wearing a red kurti beside stone columns" fill sizes="(max-width: 800px) 100vw, 50vw" />
+          <span className="collection-tile-title">Kurtis</span>
+        </Link>
+        <Link className="category" href="/products?category=Sarees">
+          <Image src="/images/category-sarees.jpg" alt="Woman wearing a navy and gold saree beside plants" fill sizes="(max-width: 800px) 50vw, 25vw" />
+          <span className="collection-tile-title">Sarees</span>
+        </Link>
+        <Link className="category" href="/products?category=Tops">
+          <Image
+            className="category-tops-image"
+            src="/images/category-tops-floral.jpg"
+            alt="Woman wearing a blue floral top"
+            width={6000}
+            height={4000}
+            sizes="(max-width: 800px) max(360px, 60vw), max(630px, 30vw)"
+          />
+          <span className="collection-tile-title">Tops</span>
+        </Link>
+      </div>
+      <div className="category-actions">
+        <Link className="collections-cta" href="/collections">
+          Explore all collections <span className="collections-cta-arrow" aria-hidden="true">→</span>
+        </Link>
+      </div>
+    </section>
+    <section className="collection section-pad" id="shop"><div className="section-heading"><div><p className="eyebrow">Shop the edit</p><h2>Made for <em>every day</em></h2></div><Link className="text-link" href="/products">View all products</Link></div>{latestProducts.length ? <div className="product-grid">{latestProducts.map((product) => <ProductCard key={product.id} product={product} />)}</div> : <p className="empty-state">Products are coming soon.</p>}</section><ShopByVideo /><ScrollEditorial imageSrc="/images/editorial-saree.webp" imageAlt="Woman in a pink and gold saree by the sea" eyebrow="The collection" title="Wear Your Story." description="Timeless Indian styles, made for the woman you are." ctaHref="/products" ctaLabel="Shop Now" /><section className="story story-with-banner section-pad" id="story"><div><p className="eyebrow">About Pebbles Boutique</p><h2>Your <em>Style,</em> Your <em>Story.</em></h2></div><WearOurStory /><div className="story-copy"><p>At Pebbles Boutique, we bring together thoughtfully curated styles for everyday moments and special occasions. Discover pieces that celebrate your individuality, express your personality, and make every look uniquely yours.</p><p>Explore our latest collections and everyday inspirations on Instagram, or stay connected with us on Facebook.</p><div className="story-links"><a className="story-social-link" href="https://www.instagram.com/pebblesboutique2024" target="_blank" rel="noopener noreferrer" aria-label="Follow Pebbles Boutique on Instagram (opens in a new tab)"><Image className="story-social-icon" src="/images/social-instagram.svg" alt="" width={18} height={18} unoptimized /><span className="story-social-label">Follow on Instagram</span><span className="story-social-arrow" aria-hidden="true">↗</span></a><a className="story-social-link" href="https://www.facebook.com/share/1DsHE4o6HT/" target="_blank" rel="noopener noreferrer" aria-label="Connect with Pebbles Boutique on Facebook (opens in a new tab)"><Image className="story-social-icon" src="/images/social-facebook.svg" alt="" width={18} height={18} unoptimized /><span className="story-social-label">Connect on Facebook</span><span className="story-social-arrow" aria-hidden="true">↗</span></a></div></div></section><section className="manifesto promise-strip"><h2 className="promise-strip-title">The Pebbles promise</h2><div className="promise-grid"><div><PromiseIcon type="returns" /><h3>3–4 day returns &amp; exchanges</h3><p>Enjoy fast and easy returns and exchanges within 3–4 days.</p></div><div><PromiseIcon type="shipping" /><h3>Fast &amp; free shipping</h3><p>Your favourites arrive quickly with free shipping, made simple.</p></div><div><PromiseIcon type="payment" /><h3>Secure Online Payment</h3><p>Your payment is processed through Razorpay and verified before we confirm your order.</p></div></div></section><GoogleReviews /><SiteFooter /><MobileBottomNav /></>;
 }
 
 export function PageIntro({ eyebrow, title, description }: { eyebrow: string; title: ReactNode; description?: string }) {
