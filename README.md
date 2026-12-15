@@ -156,13 +156,36 @@ status, without including access keys or secret values.
 
 ### Razorpay
 
+Keep the Test Mode key pair in `.env.local` for `npm run dev`. For a hosted
+preview or a local `npm start` using test keys, set `RAZORPAY_MODE=test`.
+
+Set the following variables in the published hosting environment using the key
+pair generated in Razorpay Dashboard **Live Mode**.
+
 ```dotenv
-RAZORPAY_KEY_ID=...
-RAZORPAY_KEY_SECRET=...
+RAZORPAY_MODE=live
+RAZORPAY_KEY_ID=rzp_live_your_key_id
+RAZORPAY_KEY_SECRET=your_live_key_secret
+RAZORPAY_WEBHOOK_SECRET=your_live_webhook_signing_secret
 ```
 
-The secret key is server-only. Use Razorpay test credentials during local
-development.
+The production server defaults to live mode and refuses a test key in that
+mode. Checkout gets the public key ID from the server response that contains
+the Razorpay order ID. Remove `NEXT_PUBLIC_RAZORPAY_KEY_ID` from the hosting
+configuration if it was previously set. Both secrets stay on the server.
+
+In the Razorpay Dashboard, confirm the storefront's production domain is
+approved and enable automatic payment capture. Subscribe to `payment.captured`
+at `https://<your-domain>/api/webhooks/razorpay` and set the endpoint's signing
+secret as `RAZORPAY_WEBHOOK_SECRET`. Redeploy after updating the hosting
+environment. Keep preview on its test database because pending Razorpay test
+orders can only be paid in Test Mode.
+
+To test locally, run `npm run dev`, sign in, add an in-stock item to the cart,
+fill in the delivery details at `/checkout`, and click **Pay securely**. Try
+closing the modal, making a failed test payment, and making a successful test
+payment. Confirm the successful order in your order history and in the Test
+Mode dashboard. [Razorpay Standard Checkout guide](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/)
 
 ## Authentication and vendor access
 
@@ -316,8 +339,8 @@ Before deploying:
 3. Apply all pending Drizzle migrations.
 4. Run the Clerk user backfill if migrating an existing Clerk application.
 5. Confirm the Object Storage bucket is named `products`.
-6. Use Razorpay live credentials only after testing checkout and payment
-   verification with test credentials.
+6. Test checkout and verification in Razorpay Test Mode, then configure the
+   Live Mode key pair and webhook in the published environment.
 7. Build and start the application:
 
    ```bash

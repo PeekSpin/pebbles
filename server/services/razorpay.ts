@@ -11,6 +11,12 @@ export function gateway() {
     key_secret = process.env.RAZORPAY_KEY_SECRET;
   if (!key_id || !key_secret)
     throw new Error("Payment service credentials missing");
+  const mode = process.env.RAZORPAY_MODE ?? (process.env.NODE_ENV === "production" ? "live" : "test");
+  if (mode !== "test" && mode !== "live")
+    throw new Error("RAZORPAY_MODE must be test or live");
+  const prefix = `rzp_${mode}_`;
+  if (!key_id.startsWith(prefix) || key_id.length === prefix.length)
+    throw new Error(`RAZORPAY_KEY_ID must be a ${mode} mode key`);
   return new Razorpay({ key_id, key_secret });
 }
 export function validSignature(
@@ -56,7 +62,7 @@ export async function paymentSession(
   }
   return {
     order_id: providerId,
-    key_id: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID,
+    key_id: process.env.RAZORPAY_KEY_ID,
     amount,
     currency: "INR",
     local_order_id: order.id,
