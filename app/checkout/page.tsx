@@ -1,7 +1,8 @@
 "use client";
 
 import Script from "next/script";
-import { FormEvent, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useState } from "react";
 
 import { StoreShell, useRequireAuth } from "../components/store";
 import {useQuotedCart} from "../lib/use-cart";
@@ -23,13 +24,15 @@ declare global {
   }
 }
 
-export default function CheckoutPage({ searchParams }: { searchParams: { buyNow?: string } }) {
-  const directCheckout = searchParams.buyNow === "1";
+function CheckoutForm() {
+  const searchParams = useSearchParams();
+  const directCheckout = searchParams.get("buyNow") === "1";
   const {lines,ready,error:quoteError,directCheckoutLoaded}=useQuotedCart(directCheckout);
   const subtotal=lines.reduce((t,i)=>t+i.price*i.quantity,0);
   const availabilityHref=directCheckout && lines[0] ? `/products/${lines[0].productId}` : "/cart";
   const [error, setError] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [razorpayReady, setRazorpayReady] = useState(false);
   const requireAuth = useRequireAuth();
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -40,7 +43,7 @@ export default function CheckoutPage({ searchParams }: { searchParams: { buyNow?
       setError("Review current stock in your cart before paying.");
       return;
     }
-    if (!window.Razorpay) {
+    if (!razorpayReady || !window.Razorpay) {
       setError("Payment checkout is still loading. Please try again.");
       return;
     }
@@ -60,9 +63,9 @@ export default function CheckoutPage({ searchParams }: { searchParams: { buyNow?
       sessionStorage.setItem(sessionKey,checkoutKey);
       const response=await fetch("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({checkoutKey,items,address})});
       const order = await response.json() as { order_id?: string; key_id?: string; amount?: number; currency?: string; local_order_id?: string; error?: string };
-      if (!response.ok || !order.order_id || !order.amount || !order.currency || !order.local_order_id) throw new Error(order.error ?? "Unable to start payment");
+      if (!response.ok || !order.order_id || !order.key_id || !order.amount || !order.currency || !order.local_order_id) throw new Error(order.error ?? "Unable to start payment");
       const razorpay = new window.Razorpay({
-        key: order.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? "",
+        key: order.key_id,
         amount: order.amount,
         currency: order.currency,
         name: "Pebbles",
@@ -96,5 +99,13 @@ export default function CheckoutPage({ searchParams }: { searchParams: { buyNow?
     }
   };
 
-  return <><Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" /><StoreShell><div className="checkout-page"><div><p className="eyebrow">Almost yours</p><h1>Complete your <em>order.</em></h1>{error && <p className="form-error">{error}</p>}{quoteError && <p role="alert">{quoteError}</p>}{directCheckout && !directCheckoutLoaded ? <p role="status">Loading your selected product…</p> : !lines.length ? <p className="empty-state">{directCheckout ? "The selected product is no longer available for checkout. Return to the product page and try again." : "Your cart is empty. Add a product before checking out."}</p> : <form onSubmit={submit}><h2>Delivery details</h2><div className="field-row"><label className="field"><span>First name</span><input name="firstName" required /></label><label className="field"><span>Last name</span><input name="lastName" required /></label></div><label className="field"><span>Phone</span><input name="phone" type="tel" required /></label><label className="field"><span>Address</span><input name="address" required /></label><div className="field-row"><label className="field"><span>City</span><input name="city" required /></label><label className="field"><span>Pincode</span><input name="pincode" inputMode="numeric" required /></label></div><h2>Payment method</h2><label className="payment-option"><input type="radio" defaultChecked name="payment" /> Razorpay secure checkout <span>Cards, UPI &amp; net banking</span></label><button className="button dark-button" type="submit" disabled={processing || !ready}>{processing ? "Opening payment..." : "Pay securely"} <span>↗</span></button></form>}</div>{lines.length>0 && <aside className="checkout-aside"><p className="eyebrow">Order summary</p>{lines.map(item=><section key={item.variantId}><h3>{item.name}</h3><p>{item.colorName} · {item.size} · {item.quantity} × {money(item.price)}</p></section>)}{!ready && <a href={availabilityHref}>{directCheckout ? "Review product availability" : "Review availability in your cart"}</a>}<div><span>Subtotal</span><strong>{money(subtotal)}</strong></div><div><span>Shipping</span><strong>Free</strong></div><hr /><div><span>Total</span><strong>{money(subtotal)}</strong></div></aside>}</div></StoreShell></>;
+  return <><Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" onReady={() => setRazorpayReady(Boolean(window.Razorpay))} onError={() => setError("Unable to load Razorpay checkout. Please refresh and try again.")} /><StoreShell><div className="checkout-page"><div><p className="eyebrow">Almost yours</p><h1>Complete your <em>order.</em></h1>{error && <p className="form-error" role="alert">{error}</p>}{quoteError && <p role="alert">{quoteError}</p>}{directCheckout && !directCheckoutLoaded ? <p role="status">Loading your selected product…</p> : !lines.length ? <p className="empty-state">{directCheckout ? "The selected product is no longer available for checkout. Return to the product page and try again." : "Your cart is empty. Add a product before checking out."}</p> : <form onSubmit={submit}><h2>Delivery details</h2><div className="field-row"><label className="field"><span>First name</span><input name="firstName" required /></label><label className="field"><span>Last name</span><input name="lastName" required /></label></div><label className="field"><span>Phone</span><input name="phone" type="tel" required /></label><label className="field"><span>Address</span><input name="address" required /></label><div className="field-row"><label className="field"><span>City</span><input name="city" required /></label><label className="field"><span>Pincode</span><input name="pincode" inputMode="numeric" required /></label></div><h2>Payment method</h2><label className="payment-option"><input type="radio" defaultChecked name="payment" /> Razorpay secure checkout <span>Cards, UPI &amp; net banking</span></label><button className="button dark-button" type="submit" disabled={processing || !ready || !razorpayReady}>{processing ? "Opening payment..." : razorpayReady ? "Pay securely" : "Loading secure checkout..."} <span>↗</span></button></form>}</div>{lines.length>0 && <aside className="checkout-aside"><p className="eyebrow">Order summary</p>{lines.map(item=><section key={item.variantId}><h3>{item.name}</h3><p>{item.colorName} · {item.size} · {item.quantity} × {money(item.price)}</p></section>)}{!ready && <a href={availabilityHref}>{directCheckout ? "Review product availability" : "Review availability in your cart"}</a>}<div><span>Subtotal</span><strong>{money(subtotal)}</strong></div><div><span>Shipping</span><strong>Free</strong></div><hr /><div><span>Total</span><strong>{money(subtotal)}</strong></div></aside>}</div></StoreShell></>;
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={<main className="checkout-page" role="status">Loading checkout…</main>}>
+      <CheckoutForm />
+    </Suspense>
+  );
 }

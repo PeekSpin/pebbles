@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth, useClerk } from "@clerk/nextjs";
-import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, ReactNode, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { mergeItem, saveDirectCheckoutItem, updateCart } from "../lib/cart";
 import {useCart} from "../lib/use-cart";
 import {chooseColor, chooseSize} from "../lib/catalog-selection";
@@ -176,7 +176,7 @@ export function SiteFooter() {
 }
 
 export function StoreShell({ children }: { children: ReactNode }) {
-  return <><SiteHeader />{children}<SiteFooter /><MobileBottomNav /></>;
+  return <><SiteHeader />{children}<SiteFooter /><Suspense fallback={null}><MobileBottomNav /></Suspense></>;
 }
 
 export function ProductCard({ product, color, size }: { product: Product; color?: string; size?: string }) {

@@ -8,8 +8,9 @@ import { Conflict } from "../../../../../server/repositories/inventory";
 
 const statuses: AdminOrderStatus[] = ["pending_payment", "confirmed", "shipped", "delivered", "cancelled"];
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   await requireVendor();
+  const { id } = await params;
   const body = await request.json() as {
     status?: string;
     shippingCarrier?: string;
@@ -34,7 +35,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     return NextResponse.json({ error: "Carrier and tracking number are required when shipping an order" }, { status: 400 });
   }
   try {
-  const order = await changeOrderStatus(params.id, {
+  const order = await changeOrderStatus(id, {
     status: body.status as AdminOrderStatus,
     shippingCarrier,
     trackingNumber,
@@ -47,8 +48,9 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   }
 }
 
-export async function GET(_: Request, { params }: { params: { id: string } }) {
+export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   await requireVendor();
-  const order = await findAdminOrder(params.id);
+  const { id } = await params;
+  const order = await findAdminOrder(id);
   return order ? NextResponse.json(order) : NextResponse.json({ error: "Order not found" }, { status: 404 });
 }

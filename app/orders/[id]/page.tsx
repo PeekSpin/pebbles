@@ -19,17 +19,18 @@ const statusLabels: Record<string, string> = {
 
 const statusSteps = ["confirmed", "shipped", "delivered"];
 
-export default async function OrderDetailsPage({ params }: { params: { id: string } }) {
+export default async function OrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   let profile;
   try {
     profile = await ensureUserProfile();
   } catch (error) {
     if (error instanceof Error && error.message === "Authentication required") {
-      redirect(`/login?redirect_url=${encodeURIComponent(`/orders/${params.id}`)}`);
+      redirect(`/login?redirect_url=${encodeURIComponent(`/orders/${id}`)}`);
     }
     throw error;
   }
-  const order = await findUserOrder(params.id, profile.id);
+  const order = await findUserOrder(id, profile.id);
   if (!order) return <StoreShell><div className="account-page"><p className="empty-state">Order not found.</p></div></StoreShell>;
   const activeStep = statusSteps.indexOf(order.status);
   const statusMessage = order.reviews.length ? "Payment received. The shop is reviewing this order." : order.status === "pending_payment" ? "Complete payment to confirm this order." : order.status === "confirmed" ? "Your payment was confirmed and your order is being prepared." : order.status === "shipped" ? "Your order is on its way." : order.status === "delivered" ? "Your order has been delivered." : "This order has been cancelled.";

@@ -4,8 +4,9 @@ import { archiveOrStockOut } from "../../../../../../server/repositories/catalog
 import { catalogError } from "../../../../../../server/services/catalog-form";
 import { requireVendor } from "../../../../../../server/services/vendor.service";
 
-export async function POST(_: Request, { params }: { params: { id: string } }) {
+export async function POST(_: Request, { params }: { params: Promise<{ id: string }> }) {
   await requireVendor();
-  try { return NextResponse.json(await archiveOrStockOut(params.id,false)); }
+  const { id } = await params;
+  try { return NextResponse.json(await archiveOrStockOut(id,false)); }
   catch(error) { return catalogError(error); }
 }

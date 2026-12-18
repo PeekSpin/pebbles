@@ -15,9 +15,10 @@ const statuses: Array<{ value: AdminOrderStatus | ""; label: string }> = [
   { value: "cancelled", label: "Cancelled" }
 ];
 
-export default async function AdminOrdersPage({ searchParams }: { searchParams: { status?: string; from?: string; to?: string; page?: string } }) {
+export default async function AdminOrdersPage({ searchParams }: { searchParams: Promise<{ status?: string; from?: string; to?: string; page?: string }> }) {
   await requireVendor();
-  const status = statuses.some((item) => item.value === searchParams.status) ? searchParams.status as AdminOrderStatus : undefined;
-  const page = Math.max(1, Number(searchParams.page) || 1);
-  return <AdminShell><div className="admin-content"><div className="admin-title"><div><p className="eyebrow">Manage</p><h1>Orders</h1><p className="admin-subtitle">Manage customer orders</p></div></div><form className="order-filters" method="get"><label><span>Status</span><select className="admin-select" name="status" defaultValue={status ?? ""}>{statuses.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label><label><span>From date</span><input type="date" name="from" defaultValue={searchParams.from} /></label><label><span>To date</span><input type="date" name="to" defaultValue={searchParams.to} /></label><div className="filter-actions"><button className="admin-button" type="submit">Apply filters <span>→</span></button><Link className="filter-clear" href="/admin/orders">Clear all</Link></div></form><OrderAdminTable page={page} status={status} from={searchParams.from} to={searchParams.to} /></div></AdminShell>;
+  const { status: requestedStatus, from, to, page: requestedPage } = await searchParams;
+  const status = statuses.some((item) => item.value === requestedStatus) ? requestedStatus as AdminOrderStatus : undefined;
+  const page = Math.max(1, Number(requestedPage) || 1);
+  return <AdminShell><div className="admin-content"><div className="admin-title"><div><p className="eyebrow">Manage</p><h1>Orders</h1><p className="admin-subtitle">Manage customer orders</p></div></div><form className="order-filters" method="get"><label><span>Status</span><select className="admin-select" name="status" defaultValue={status ?? ""}>{statuses.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label><label><span>From date</span><input type="date" name="from" defaultValue={from} /></label><label><span>To date</span><input type="date" name="to" defaultValue={to} /></label><div className="filter-actions"><button className="admin-button" type="submit">Apply filters <span>→</span></button><Link className="filter-clear" href="/admin/orders">Clear all</Link></div></form><OrderAdminTable page={page} status={status} from={from} to={to} /></div></AdminShell>;
 }

@@ -1,6 +1,7 @@
 import { SignIn } from "@clerk/nextjs";
 
-export default function LoginPage({ searchParams }: { searchParams: { redirect_url?: string } }) {
-  const redirectUrl = searchParams.redirect_url?.startsWith("/") ? searchParams.redirect_url : "/";
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ redirect_url?: string }> }) {
+  const { redirect_url: requestedRedirectUrl } = await searchParams;
+  const redirectUrl = requestedRedirectUrl?.startsWith("/") ? requestedRedirectUrl : "/";
   return <main className="clerk-auth-page"><SignIn path="/login" routing="path" signUpUrl="/register" forceRedirectUrl={redirectUrl} fallbackRedirectUrl={redirectUrl} /></main>;
 }

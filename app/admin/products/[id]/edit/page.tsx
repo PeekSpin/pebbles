@@ -5,8 +5,9 @@ import { getProductImageUrl } from "../../../../../server/storage";
 
 export const dynamic = "force-dynamic";
 
-export default async function EditProductPage({ params }: { params: { id: string } }) {
-  const product = await findProduct(params.id);
+export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const product = await findProduct(id);
   if (!product) return <AdminShell><div className="admin-content"><h1>Product not found</h1></div></AdminShell>;
   const productForEdit = {
     ...product,

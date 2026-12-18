@@ -5,22 +5,25 @@ import { archiveOrStockOut } from "../../../../../server/repositories/catalog-wr
 import { handleProductForm, catalogError } from "../../../../../server/services/catalog-form";
 import { requireVendor } from "../../../../../server/services/vendor.service";
 
-export async function GET(_: Request, { params }: { params: { id: string } }) {
+export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   await requireVendor();
-  const product = await findProduct(params.id);
+  const { id } = await params;
+  const product = await findProduct(id);
   return product ? NextResponse.json(product) : NextResponse.json({ error: "Product not found" }, { status: 404 });
 }
 
-export async function PATCH(request: Request, {params}: {params:{id:string}}) {
+export async function PATCH(request: Request, {params}: {params: Promise<{id:string}>}) {
   await requireVendor();
-  return handleProductForm(request,params.id);
+  const { id } = await params;
+  return handleProductForm(request,id);
 }
 
-export async function DELETE(_: Request, {params}: {params:{id:string}}) {
+export async function DELETE(_: Request, {params}: {params: Promise<{id:string}>}) {
   await requireVendor();
+  const { id } = await params;
   try {
-    const result = await archiveOrStockOut(params.id,true);
-    revalidatePath("/"); revalidatePath("/products"); revalidatePath("/products/"+params.id);
+    const result = await archiveOrStockOut(id,true);
+    revalidatePath("/"); revalidatePath("/products"); revalidatePath("/products/"+id);
     return NextResponse.json(result);
   } catch (error) { return catalogError(error); }
 }

@@ -3,7 +3,8 @@ import { findStoreProduct } from "../../../server/repositories/product.repositor
 
 export const dynamic = "force-dynamic";
 
-export default async function ProductPage({ params, searchParams }: { params: { slug: string }; searchParams: {color?: string; size?: string} }) {
-  const product = await findStoreProduct(params.slug);
-  return product ? <ProductDetail key={[product.id,searchParams.color,searchParams.size].join("/")} product={product} initialColor={searchParams.color} initialSize={searchParams.size} /> : <p className="empty-state">Product not found.</p>;
+export default async function ProductPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{color?: string; size?: string}> }) {
+  const [{ slug }, { color, size }] = await Promise.all([params, searchParams]);
+  const product = await findStoreProduct(slug);
+  return product ? <ProductDetail key={[product.id,color,size].join("/")} product={product} initialColor={color} initialSize={size} /> : <p className="empty-state">Product not found.</p>;
 }

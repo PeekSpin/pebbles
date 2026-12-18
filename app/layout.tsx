@@ -16,17 +16,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   // Some managed builds receive the Clerk key only when the release is served.
   if (!publishableKey) noStore();
   return (
-    <ClerkProvider publishableKey={publishableKey}>
-      <html lang="en">
-        <head>
-          <script
-            defer
-            src="https://cloud.umami.is/script.js"
-            data-website-id="ade62b92-8f94-40d3-af68-e1377b6ca123"
-          />
-        </head>
-        <body>{children}</body>
-      </html>
-    </ClerkProvider>
+    <html lang="en">
+      <head>
+        <script
+          defer
+          src="https://cloud.umami.is/script.js"
+          data-website-id="ade62b92-8f94-40d3-af68-e1377b6ca123"
+        />
+      </head>
+      <body><ClerkProvider publishableKey={publishableKey}>{children}</ClerkProvider></body>
+    </html>
   );
 }

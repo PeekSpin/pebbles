@@ -3,12 +3,13 @@ import { listProductColors, listStoreProducts } from "../../server/repositories/
 
 export const dynamic = "force-dynamic";
 
-export default async function ProductsPage({ searchParams }: { searchParams: { category?: string; color?: string; size?: string; query?: string; page?: string; preorder?: string } }) {
-  const page = Number(searchParams.page) || 1;
-  const preorder = searchParams.preorder === "true";
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ category?: string; color?: string; size?: string; query?: string; page?: string; preorder?: string }> }) {
+  const { category, color, size, query, page: requestedPage, preorder: requestedPreorder } = await searchParams;
+  const page = Number(requestedPage) || 1;
+  const preorder = requestedPreorder === "true";
   const [result, colors] = await Promise.all([
-    listStoreProducts({ category: searchParams.category, color: searchParams.color, size: searchParams.size, query: searchParams.query, preorder, page }),
+    listStoreProducts({ category, color, size, query, preorder, page }),
     listProductColors()
   ]);
-  return <ProductListing products={result.products} category={searchParams.category} color={searchParams.color} size={searchParams.size} preorder={preorder} colors={colors} query={searchParams.query} page={result.page} totalPages={result.totalPages} />;
+  return <ProductListing products={result.products} category={category} color={color} size={size} preorder={preorder} colors={colors} query={query} page={result.page} totalPages={result.totalPages} />;
 }
