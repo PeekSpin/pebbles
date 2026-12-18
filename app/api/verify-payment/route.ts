@@ -6,31 +6,30 @@ import {
   processCapture,
   validSignature,
 } from "../../../server/services/razorpay";
-import { InputError, optionalId } from "../../../server/validators/catalog";
+import { field, InputError, optionalId } from "../../../server/validators/catalog";
 
 export async function POST(request: Request) {
   try {
     const user = await ensureUserProfile();
     const body = await request.json();
-    const id = optionalId(body.local_order_id);
+    const id = optionalId(body?.local_order_id);
     if (!id) throw new InputError("Missing order ID");
+    const paymentId = field(body.razorpay_payment_id, "Razorpay payment ID", 255);
+    const orderId = field(body.razorpay_order_id, "Razorpay order ID", 255);
+    const signature = field(body.razorpay_signature, "Razorpay signature", 64);
     const order = await findOrderForUser(id, user.id);
     if (!order)
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     const secret = process.env.RAZORPAY_KEY_SECRET;
-    const provider = order.providerOrderId ?? body.razorpay_order_id;
+    const provider = order.providerOrderId;
     if (
       !secret ||
       !provider ||
-      provider !== body.razorpay_order_id ||
-      !validSignature(
-        provider + "|" + body.razorpay_payment_id,
-        body.razorpay_signature ?? "",
-        secret,
-      )
+      provider !== orderId ||
+      !validSignature(`${provider}|${paymentId}`, signature, secret)
     )
       throw new InputError("Invalid payment signature");
-    const status = await processCapture(provider, body.razorpay_payment_id, id);
+    const status = await processCapture(provider, paymentId, id);
     if (status === "review")
       return NextResponse.json(
         {

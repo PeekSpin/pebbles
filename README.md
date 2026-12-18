@@ -156,7 +156,7 @@ status, without including access keys or secret values.
 
 ### Razorpay
 
-Keep the Test Mode key pair in `.env.local` for `npm run dev`. For a hosted
+Keep the Test Mode key pair in an ignored `.env` or `.env.local` file for `npm run dev`. For a hosted
 preview or a local `npm start` using test keys, set `RAZORPAY_MODE=test`.
 
 Set the following variables in the published hosting environment using the key

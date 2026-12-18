@@ -6,17 +6,19 @@ import { Conflict } from "../repositories/inventory";
 import { InputError, uuidPattern } from "../validators/catalog";
 import { paise } from "../validators/checkout";
 
+class PaymentConfigurationError extends Error {}
+
 export function gateway() {
   const key_id = process.env.RAZORPAY_KEY_ID,
     key_secret = process.env.RAZORPAY_KEY_SECRET;
-  if (!key_id || !key_secret)
-    throw new Error("Payment service credentials missing");
+  if (!key_id) throw new PaymentConfigurationError("RAZORPAY_KEY_ID is missing");
+  if (!key_secret) throw new PaymentConfigurationError("RAZORPAY_KEY_SECRET is missing");
   const mode = process.env.RAZORPAY_MODE ?? (process.env.NODE_ENV === "production" ? "live" : "test");
   if (mode !== "test" && mode !== "live")
-    throw new Error("RAZORPAY_MODE must be test or live");
+    throw new PaymentConfigurationError("RAZORPAY_MODE must be test or live");
   const prefix = `rzp_${mode}_`;
   if (!key_id.startsWith(prefix) || key_id.length === prefix.length)
-    throw new Error(`RAZORPAY_KEY_ID must be a ${mode} mode key`);
+    throw new PaymentConfigurationError(`RAZORPAY_KEY_ID must be a ${mode} mode key`);
   return new Razorpay({ key_id, key_secret });
 }
 export function validSignature(
@@ -35,6 +37,7 @@ export async function paymentSession(
   api = gateway().orders,
 ) {
   const amount = paise(order.totalAmount);
+  if (!Number.isSafeInteger(amount) || amount < 100) throw new Conflict("Minimum order amount is ₹1");
   let providerId = order.providerOrderId;
   if (!providerId) {
     // Receipt lookup recovers a provider order created before a process crash.
@@ -101,21 +104,43 @@ export async function processCapture(
     Number(payment.amount),
   );
 }
-export function paymentError(error: unknown) {
+type PaymentFailure = {
+  code?: unknown;
+  cause?: PaymentFailure;
+  sourceError?: PaymentFailure;
+  error?: { code?: unknown };
+  status?: unknown;
+  statusCode?: unknown;
+};
+
+function paymentFailureCode(failure: PaymentFailure | null | undefined) {
+  // Drizzle, Neon and the Razorpay SDK can wrap the original failure.
+  for (let depth = 0; failure && depth < 4; depth++) {
+    const code = failure.code ?? failure.error?.code;
+    if (typeof code === "string" && /^[A-Z0-9_]{1,64}$/.test(code)) return code;
+    failure = failure.cause ?? failure.sourceError;
+  }
+}
+
+export function paymentError(error: unknown, step?: string, failureStatus = 502) {
   if (error instanceof InputError || error instanceof SyntaxError)
     return NextResponse.json({ error: error.message }, { status: 400 });
   if (error instanceof Conflict)
     return NextResponse.json({ error: error.message }, { status: 409 });
   if (error instanceof Error && error.message === "Authentication required")
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  console.error(
-    "Payment operation failed",
-    (error as { code?: string })?.code ?? "upstream or database error",
-  );
+  const failure = error as PaymentFailure | null | undefined;
+  const status = failure?.statusCode ?? failure?.status;
+  console.error("Payment operation failed", {
+    step,
+    code: paymentFailureCode(failure),
+    upstreamStatus: typeof status === "number" ? status : undefined,
+    configuration: error instanceof PaymentConfigurationError ? error.message : undefined,
+  });
   return NextResponse.json(
     {
       error: "Unable to process payment. Check your order before trying again.",
     },
-    { status: 502 },
+    { status: failureStatus },
   );
 }

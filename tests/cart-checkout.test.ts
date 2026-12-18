@@ -13,6 +13,53 @@ import { checkoutLines, paise, rupees } from "../server/validators/checkout";
 import { parseVariants, validateColors } from "../server/validators/catalog";
 import { validSignature } from "../server/services/razorpay";
 import { createHmac, randomUUID } from "node:crypto";
+import { openRazorpayCheckout, readRazorpaySession, verifyRazorpayPayment } from "../app/lib/razorpay-checkout";
+
+test("Razorpay checkout opens with the server order and handles failures and dismissal", async (context) => {
+  const events: string[] = [];
+  const session = await readRazorpaySession(Response.json({
+    order_id: "order_test", local_order_id: "local_test", key_id: "rzp_test_fixture", amount: 100, currency: "INR",
+  }));
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  class Checkout {
+    constructor(options: ConstructorParameters<NonNullable<Window["Razorpay"]>>[0]) {
+      assert.equal(options.order_id, "order_test");
+      assert.equal(options.key, "rzp_test_fixture");
+      assert.equal(options.amount, 100);
+      this.dismiss = options.modal.ondismiss;
+    }
+    dismiss: () => void;
+    on(event: string, callback: (response: { error: { description: string } }) => void) {
+      assert.equal(event, "payment.failed");
+      this.fail = () => callback({ error: { description: "Test payment failed" } });
+    }
+    fail?: () => void;
+    open() {
+      events.push("opened");
+      this.fail?.();
+      this.dismiss();
+    }
+  }
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { Razorpay: Checkout } });
+  context.after(() => {
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+  openRazorpayCheckout(session, "Test order", () => assert.fail("Payment should not succeed"), () => events.push("dismissed"), message => events.push(message));
+  assert.deepEqual(events, ["opened", "Test payment failed", "dismissed"]);
+  await assert.rejects(readRazorpaySession(new Response("<h1>502</h1>", { status: 502 })), /Unable to start payment/);
+});
+
+test("Razorpay verification sends the complete callback to the server and rejects a mismatch", async (context) => {
+  const payment = { razorpay_payment_id: "pay_test", razorpay_order_id: "order_test", razorpay_signature: "signature" };
+  context.mock.method(globalThis, "fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
+    assert.equal(url, "/api/verify-payment");
+    assert.equal(init?.method, "POST");
+    assert.deepEqual(JSON.parse(String(init?.body)), { ...payment, local_order_id: "local_test" });
+    return Response.json({ error: "Invalid payment signature" }, { status: 400 });
+  });
+  await assert.rejects(verifyRazorpayPayment(payment, "local_test"), /Invalid payment signature/);
+});
 
 const item = {
   productId: randomUUID(),
