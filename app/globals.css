@@ -126,7 +126,7 @@
   .site-header{height:68px;padding:0 18px;gap:16px;border-bottom:1px solid var(--line)}
   .wordmark{width:126px;margin:auto}
   .header-actions{gap:4px}
-  .header-actions .search-link,.header-actions .account-link{display:none}
+  .header-actions .search-link{display:none}
   .header-actions>a{width:40px;height:40px}
   .mobile-menu{display:block;width:40px;height:40px;font-size:0;position:relative}
   .mobile-menu:before,.mobile-menu:after{content:"";position:absolute;left:8px;width:24px;height:1.5px;background:var(--ink)}

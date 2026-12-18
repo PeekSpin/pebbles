@@ -24,7 +24,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           data-website-id="ade62b92-8f94-40d3-af68-e1377b6ca123"
         />
       </head>
-      <body><ClerkProvider publishableKey={publishableKey}>{children}</ClerkProvider></body>
+      <body>
+        <ClerkProvider
+          publishableKey={publishableKey}
+          signInUrl="/login"
+          signUpUrl="/register"
+          signInFallbackRedirectUrl="/"
+          signUpFallbackRedirectUrl="/"
+        >
+          {children}
+        </ClerkProvider>
+      </body>
     </html>
   );
 }

@@ -66,29 +66,23 @@ function AccountIcon() {
 
 export function useRequireAuth() {
   const { isLoaded, isSignedIn } = useAuth();
-  const { redirectToSignIn } = useClerk();
 
   return useCallback(async () => {
     if (!isLoaded) return false;
     if (isSignedIn) return true;
 
-    await redirectToSignIn({ redirectUrl: window.location.href });
+    const returnPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.location.assign(`/login?redirect_url=${encodeURIComponent(returnPath)}`);
     return false;
-  }, [isLoaded, isSignedIn, redirectToSignIn]);
+  }, [isLoaded, isSignedIn]);
 }
 
 export function AccountLink({ className, children = "Account", "aria-label": ariaLabel }: { className?: string; children?: ReactNode; "aria-label"?: string }) {
   const { isLoaded, isSignedIn } = useAuth();
-  const { redirectToSignIn } = useClerk();
 
   const openAccount = async (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!isLoaded) return;
+    if (!isLoaded || !isSignedIn) return;
     event.preventDefault();
-
-    if (!isSignedIn) {
-      await redirectToSignIn({ redirectUrl: window.location.href });
-      return;
-    }
 
     try {
       const response = await fetch("/api/profile");
