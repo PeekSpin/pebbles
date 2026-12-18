@@ -7,6 +7,7 @@ import {
 } from "../../../server/validators/checkout";
 import { optionalId } from "../../../server/validators/catalog";
 import { startCheckout } from "../../../server/repositories/checkout";
+import { logUnauthenticatedClerkRequest } from "../../../server/auth/diagnostics";
 import {
   paymentError,
   paymentSession,
@@ -31,6 +32,13 @@ export async function POST(request: Request) {
     step = "start Razorpay payment session";
     return NextResponse.json(await paymentSession(order));
   } catch (error) {
-    return paymentError(error, step, 500);
+    const response = paymentError(error, step, 500);
+    if (error instanceof Error && error.message === "Authentication required") {
+      response.headers.set(
+        "x-request-id",
+        logUnauthenticatedClerkRequest("/api/create-order", request.headers),
+      );
+    }
+    return response;
   }
 }

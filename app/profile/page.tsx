@@ -1,5 +1,7 @@
 import { ensureUserProfile } from "../../server/services/user.service";
+import { logUnauthenticatedClerkRequest } from "../../server/auth/diagnostics";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Field, SignOutButton, SimpleForm } from "../components/store";
 
@@ -11,6 +13,7 @@ export default async function ProfilePage() {
     profile = await ensureUserProfile();
   } catch (error) {
     if (error instanceof Error && error.message === "Authentication required") {
+      logUnauthenticatedClerkRequest("/profile", await headers());
       redirect("/login?redirect_url=/profile");
     }
     throw error;
