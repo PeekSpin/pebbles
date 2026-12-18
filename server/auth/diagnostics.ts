@@ -22,12 +22,12 @@ function clerkKeyMode(kind: "publishable" | "secret") {
   return "other";
 }
 
-function hasClerkSessionCookie(headers: RequestHeaders) {
+function hasCookie(headers: RequestHeaders, expectedName: string) {
   const cookies = headers.get("cookie") ?? "";
   return cookies.split(";").some((cookie) => {
     const separator = cookie.indexOf("=");
     const name = cookie.slice(0, separator < 0 ? undefined : separator).trim();
-    return name === "__session" || name === "__client" || name === "__clerk_db_jwt";
+    return name === expectedName;
   });
 }
 
@@ -44,7 +44,8 @@ export function logUnauthenticatedClerkRequest(route: string, headers: RequestHe
     host: hostFromHeader(headers.get("host"), false),
     originHost: hostFromHeader(headers.get("origin"), true),
     hasCookieHeader: Boolean(headers.get("cookie")),
-    hasClerkSessionCookie: hasClerkSessionCookie(headers),
+    hasClerkSessionCookie: hasCookie(headers, "__session"),
+    hasClerkClientCookie: hasCookie(headers, "__client"),
     hasAuthorizationHeader: Boolean(headers.get("authorization")),
     clerkPublishableKeyMode: clerkKeyMode("publishable"),
     clerkSecretKeyMode: clerkKeyMode("secret"),

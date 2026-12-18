@@ -21,6 +21,14 @@ export function gateway() {
     throw new PaymentConfigurationError(`RAZORPAY_KEY_ID must be a ${mode} mode key`);
   return new Razorpay({ key_id, key_secret });
 }
+
+function razorpayKeyMode() {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  if (keyId?.startsWith("rzp_live_")) return "live";
+  if (keyId?.startsWith("rzp_test_")) return "test";
+  return keyId ? "other" : "missing";
+}
+
 export function validSignature(
   body: string,
   signature: string,
@@ -41,13 +49,33 @@ export async function paymentSession(
   let providerId = order.providerOrderId;
   if (!providerId) {
     // Receipt lookup recovers a provider order created before a process crash.
-    const find = async () =>
-      (await api.all({ receipt: order.id })).items.find(
-        (o) =>
-          o.receipt === order.id &&
-          Number(o.amount) === amount &&
-          o.currency === "INR",
-      );
+    const logProviderFailure = (operation: string, error: unknown) => {
+      const failure = error as PaymentFailure | null | undefined;
+      const status = failure?.statusCode ?? failure?.status;
+      console.error("[razorpay] Provider request failed", {
+        operation,
+        keyMode: razorpayKeyMode(),
+        amountPaise: amount,
+        currency: "INR",
+        receiptLength: order.id.length,
+        code: paymentFailureCode(failure),
+        upstreamStatus: typeof status === "number" ? status : undefined,
+        ...paymentFailureDetails(failure),
+      });
+    };
+    const find = async () => {
+      try {
+        return (await api.all({ receipt: order.id })).items.find(
+          (o) =>
+            o.receipt === order.id &&
+            Number(o.amount) === amount &&
+            o.currency === "INR",
+        );
+      } catch (error) {
+        logProviderFailure("orders.all", error);
+        throw error;
+      }
+    };
     let remote = await find();
     if (!remote) {
       try {
@@ -56,9 +84,17 @@ export async function paymentSession(
           currency: "INR",
           receipt: order.id,
         });
-      } catch (error) {
-        remote = await find();
-        if (!remote) throw error;
+      } catch (createError) {
+        try {
+          remote = await find();
+        } catch {
+          logProviderFailure("orders.create", createError);
+          throw createError;
+        }
+        if (!remote) {
+          logProviderFailure("orders.create", createError);
+          throw createError;
+        }
       }
     }
     providerId = await bindProviderOrder(order.id, remote.id);
@@ -108,10 +144,33 @@ type PaymentFailure = {
   code?: unknown;
   cause?: PaymentFailure;
   sourceError?: PaymentFailure;
-  error?: { code?: unknown };
+  error?: {
+    code?: unknown;
+    description?: unknown;
+    field?: unknown;
+    reason?: unknown;
+    source?: unknown;
+  };
   status?: unknown;
   statusCode?: unknown;
 };
+
+function paymentFailureDetails(failure: PaymentFailure | null | undefined) {
+  for (let depth = 0; failure && depth < 4; depth++) {
+    const details = failure.error;
+    if (details) {
+      const safeString = (value: unknown) =>
+        typeof value === "string" ? value.slice(0, 300) : undefined;
+      return {
+        description: safeString(details.description),
+        field: safeString(details.field),
+        reason: safeString(details.reason),
+        source: safeString(details.source),
+      };
+    }
+    failure = failure.cause ?? failure.sourceError;
+  }
+}
 
 function paymentFailureCode(failure: PaymentFailure | null | undefined) {
   // Drizzle, Neon and the Razorpay SDK can wrap the original failure.
@@ -136,6 +195,7 @@ export function paymentError(error: unknown, step?: string, failureStatus = 502)
     code: paymentFailureCode(failure),
     upstreamStatus: typeof status === "number" ? status : undefined,
     configuration: error instanceof PaymentConfigurationError ? error.message : undefined,
+    ...paymentFailureDetails(failure),
   });
   return NextResponse.json(
     {

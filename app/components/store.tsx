@@ -86,6 +86,10 @@ export function AccountLink({ className, children = "Account", "aria-label": ari
 
     try {
       const response = await fetch("/api/profile");
+      if (response.status === 401) {
+        window.location.assign(`/login?redirect_url=${encodeURIComponent("/profile")}`);
+        return;
+      }
       if (!response.ok) throw new Error(`Profile lookup failed with status ${response.status}`);
       const profile = await response.json() as { role?: string };
       window.location.href = profile.role === "vendor" ? "/admin" : "/profile";

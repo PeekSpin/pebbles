@@ -11,7 +11,7 @@ import {
 } from "../app/lib/cart";
 import { checkoutLines, paise, rupees } from "../server/validators/checkout";
 import { parseVariants, validateColors } from "../server/validators/catalog";
-import { validSignature } from "../server/services/razorpay";
+import { paymentError, validSignature } from "../server/services/razorpay";
 import { createHmac, randomUUID } from "node:crypto";
 import { openRazorpayCheckout, readRazorpaySession, verifyRazorpayPayment } from "../app/lib/razorpay-checkout";
 
@@ -59,6 +59,35 @@ test("Razorpay verification sends the complete callback to the server and reject
     return Response.json({ error: "Invalid payment signature" }, { status: 400 });
   });
   await assert.rejects(verifyRazorpayPayment(payment, "local_test"), /Invalid payment signature/);
+});
+
+test("Razorpay API failures log provider diagnostics without exposing response metadata", (context) => {
+  let log: unknown[] = [];
+  context.mock.method(console, "error", (...args: unknown[]) => {
+    log = args;
+  });
+  const response = paymentError({
+    statusCode: 400,
+    error: {
+      code: "BAD_REQUEST_ERROR",
+      description: "The amount must be greater than zero",
+      field: "amount",
+      reason: "input_validation_failed",
+      source: "business",
+      metadata: { payment_id: "not-logged" },
+    },
+  }, "start Razorpay payment session");
+  assert.equal(response.status, 502);
+  assert.deepEqual(log[1], {
+    step: "start Razorpay payment session",
+    code: "BAD_REQUEST_ERROR",
+    upstreamStatus: 400,
+    configuration: undefined,
+    description: "The amount must be greater than zero",
+    field: "amount",
+    reason: "input_validation_failed",
+    source: "business",
+  });
 });
 
 const item = {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { unstable_noStore as noStore } from "next/cache";
-import { ClerkProvider } from "@clerk/nextjs";
+import { AuthProvider } from "./components/auth-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -25,15 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body>
-        <ClerkProvider
-          publishableKey={publishableKey}
-          signInUrl="/login"
-          signUpUrl="/register"
-          signInFallbackRedirectUrl="/"
-          signUpFallbackRedirectUrl="/"
-        >
-          {children}
-        </ClerkProvider>
+        <AuthProvider publishableKey={publishableKey}>{children}</AuthProvider>
       </body>
     </html>
   );
