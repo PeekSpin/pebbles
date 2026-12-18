@@ -13,17 +13,24 @@ import {
 } from "../../../server/services/razorpay";
 
 export async function POST(request: Request) {
+  let step = "load checkout customer";
   try {
     const user = await ensureUserProfile();
+    step = "validate checkout request";
     const body = await request.json();
+    const checkoutKey = optionalId(body.checkoutKey) ?? randomUUID();
+    const items = checkoutLines(body.items ?? [body]);
+    const address = checkoutAddress(body.address);
+    step = "reserve inventory and create order";
     const order = await startCheckout(
       user.id,
-      optionalId(body.checkoutKey) ?? randomUUID(),
-      checkoutLines(body.items ?? [body]),
-      checkoutAddress(body.address),
+      checkoutKey,
+      items,
+      address,
     );
+    step = "start Razorpay payment session";
     return NextResponse.json(await paymentSession(order));
   } catch (error) {
-    return paymentError(error);
+    return paymentError(error, step, 500);
   }
 }
