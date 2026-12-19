@@ -12,8 +12,11 @@ import { countProductCategories, normalizeProductCategory, productCategoryFilter
 async function previewImageUrl(image: typeof productImages.$inferSelect) {
   try {
     return await getProductImageUrl(image.imageUrl);
-  } catch {
-    console.error("Unable to sign product image", image.id);
+  } catch (error) {
+    console.error("Unable to sign product image", {
+      imageId: image.id,
+      error: error instanceof Error ? error.message : "Neon Object Storage request failed"
+    });
     return null;
   }
 }

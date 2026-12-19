@@ -417,6 +417,11 @@ retry payment order.
 | `PATCH` | `/api/admin/products/:id` | Vendor | Update a product |
 | `DELETE` | `/api/admin/products/:id` | Vendor | Delete a product |
 | `PATCH` | `/api/admin/products/:id/variants` | Vendor | Update inventory |
+| `GET` | `/api/admin/health/image` | Vendor | Read one stored product image and report storage health |
+
+The image health endpoint selects the first active product image and performs
+an S3 `GetObject` request. It returns the image content type and bytes read on
+success, or a sanitized error and failing step on failure.
 
 ### Integration endpoint
 

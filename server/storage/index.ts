@@ -80,10 +80,30 @@ export async function deleteProductImage(key: string) {
 }
 
 export async function getProductImageUrl(key: string) {
-  const { client, bucket } = getStorage();
-  return getSignedUrl(
-    client,
-    new GetObjectCommand({ Bucket: bucket, Key: key }),
-    { expiresIn: 3600 }
-  );
+  const { client, bucket, endpointHost } = getStorage();
+  try {
+    return await getSignedUrl(
+      client,
+      new GetObjectCommand({ Bucket: bucket, Key: key }),
+      { expiresIn: 3600 }
+    );
+  } catch (error) {
+    throw storageError(error, endpointHost);
+  }
+}
+
+export async function readProductImage(key: string) {
+  const { client, bucket, endpointHost } = getStorage();
+  try {
+    const response = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    if (!response.Body) throw new Error("Neon Object Storage response did not contain an image body");
+    const image = await response.Body.transformToByteArray();
+    if (!image.byteLength) throw new Error("Neon Object Storage returned an empty image");
+    return {
+      contentType: response.ContentType ?? null,
+      bytesRead: image.byteLength,
+    };
+  } catch (error) {
+    throw storageError(error, endpointHost);
+  }
 }
