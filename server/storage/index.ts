@@ -12,23 +12,26 @@ let storage: { client: S3Client; bucket: string; endpointHost: string } | undefi
 
 function getStorage() {
   if (storage) return storage;
-  const bucket = environmentValue("S3_BUCKET_NAME") ?? "";
-  const region = environmentValue("AWS_REGION");
-  const endpoint = environmentValue("AWS_ENDPOINT_URL_S3") ?? "";
+  const bucket = environmentValue("NEON_STORAGE_BUCKET") || environmentValue("S3_BUCKET_NAME") || "";
+  const region = environmentValue("NEON_STORAGE_REGION") || environmentValue("AWS_REGION");
+  const endpoint = environmentValue("NEON_STORAGE_ENDPOINT") || environmentValue("AWS_ENDPOINT_URL_S3") || "";
+  const neonAccessKey = environmentValue("NEON_STORAGE_ACCESS_KEY_ID") ?? "";
+  const neonSecretKey = environmentValue("NEON_STORAGE_SECRET_ACCESS_KEY") ?? "";
   const s3AccessKey = environmentValue("S3_ACCESS_KEY_ID") ?? "";
   const s3SecretKey = environmentValue("S3_SECRET_ACCESS_KEY") ?? "";
   const awsAccessKey = environmentValue("AWS_ACCESS_KEY_ID") ?? "";
   const awsSecretKey = environmentValue("AWS_SECRET_ACCESS_KEY") ?? "";
-  // Prefer a complete S3-prefixed pair; otherwise use the AWS-prefixed pair.
-  const useS3Keys = Boolean(s3AccessKey && s3SecretKey);
-  const accessKeyId = useS3Keys ? s3AccessKey : awsAccessKey;
-  const secretAccessKey = useS3Keys ? s3SecretKey : awsSecretKey;
+  const hasNeonKeys = Boolean(neonAccessKey || neonSecretKey);
+  const hasS3Keys = Boolean(s3AccessKey || s3SecretKey);
+  const credentialSource = hasNeonKeys ? "NEON_STORAGE" : hasS3Keys ? "S3" : "AWS";
+  const accessKeyId = hasNeonKeys ? neonAccessKey : hasS3Keys ? s3AccessKey : awsAccessKey;
+  const secretAccessKey = hasNeonKeys ? neonSecretKey : hasS3Keys ? s3SecretKey : awsSecretKey;
   const missingSettings = Object.entries({
-    S3_BUCKET_NAME: bucket,
-    AWS_REGION: region,
-    AWS_ENDPOINT_URL_S3: endpoint,
-    [useS3Keys ? "S3_ACCESS_KEY_ID" : "AWS_ACCESS_KEY_ID"]: accessKeyId,
-    [useS3Keys ? "S3_SECRET_ACCESS_KEY" : "AWS_SECRET_ACCESS_KEY"]: secretAccessKey
+    NEON_STORAGE_BUCKET: bucket,
+    NEON_STORAGE_REGION: region,
+    NEON_STORAGE_ENDPOINT: endpoint,
+    [`${credentialSource}_ACCESS_KEY_ID`]: accessKeyId,
+    [`${credentialSource}_SECRET_ACCESS_KEY`]: secretAccessKey
   }).filter(([, value]) => !value).map(([name]) => name);
   if (missingSettings.length) {
     throw new Error(`Neon Object Storage configuration is missing: ${missingSettings.join(", ")}`);
@@ -43,7 +46,7 @@ function getStorage() {
 
   const client = new S3Client({ region, endpoint, credentials: { accessKeyId, secretAccessKey }, forcePathStyle: true });
   storage = { client, bucket, endpointHost };
-  console.info("[storage] Neon Object Storage client initialized");
+  console.info("[storage] Neon Object Storage client initialized", { credentialSource });
   return storage;
 }
 
