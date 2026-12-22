@@ -230,16 +230,15 @@ export function HomePage({ products: latestProducts, collectionTitleFontClassNam
           <Image src="/images/category-sarees.jpg" alt="Woman wearing a navy and gold saree beside plants" fill sizes="(max-width: 800px) 50vw, 25vw" />
           <span className="collection-tile-title">Sarees</span>
         </Link>
-        <Link className="category" href="/products?category=Tops">
+        <Link className="category" href={{ pathname: "/products", query: { category: "2 Pcs Kurti Set" } }}>
           <Image
-            className="category-tops-image"
-            src="/images/category-tops-floral.jpg"
-            alt="Woman wearing a blue floral top"
-            width={6000}
-            height={4000}
-            sizes="(max-width: 800px) max(360px, 60vw), max(630px, 30vw)"
+            src="/images/category-co-ord-set.jpg"
+            alt="Woman wearing a mustard printed kurti and dark green trousers"
+            fill
+            sizes="(max-width: 800px) 50vw, 25vw"
+            style={{ objectPosition: "center 20%" }}
           />
-          <span className="collection-tile-title">Tops</span>
+          <span className="collection-tile-title">Co-ord Set</span>
         </Link>
       </div>
       <div className="category-actions">

@@ -20,7 +20,7 @@ const categoryTiles = new Map<string, CategoryTile>([
   ["Tops", { src: "/images/category-tops-floral.jpg", position: "33% center" }],
   ["Sarees", { src: "/images/category-sarees.jpg" }],
   ["Kurtis", { src: "/images/collections/kurtis-35521738.jpg" }],
-  ["2 Pcs Kurti Set", { src: "/images/collections/two-piece-kurti-19281295.jpg", title: "2-Piece Kurti Sets" }],
+  ["2 Pcs Kurti Set", { src: "/images/category-co-ord-set.jpg", position: "center 20%", title: "2-Piece Kurti Sets" }],
   ["3 Pcs Kurti Set", { src: "/images/collections/three-piece-kurti-20792010.jpg", title: "3-Piece Kurti Sets" }],
   ["Mul Chanderi", { src: "/images/collections/mul-chanderi-19556879.jpg" }],
   ["Mul cotton", { src: "/images/collections/mul-cotton-28213774.jpg", title: "Mul Cotton" }],
@@ -30,11 +30,16 @@ const categoryTiles = new Map<string, CategoryTile>([
 
 const fallbackTile: CategoryTile = { src: "/images/category-red-kurti.png", position: "center" };
 
+const categoryDisplayOrder = new Map([
+  ["2 Pcs Kurti Set", 0],
+  ["Chikankari kurtis", 1],
+  ["Tops", 3],
+]);
+
 export default async function CollectionsPage() {
   const categories = await listProductCategories();
-  const featuredCategory = "Chikankari kurtis";
   categories.sort(
-    (first, second) => Number(second.name === featuredCategory) - Number(first.name === featuredCategory)
+    (first, second) => (categoryDisplayOrder.get(first.name) ?? 2) - (categoryDisplayOrder.get(second.name) ?? 2)
   );
 
   return (
