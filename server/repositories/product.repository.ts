@@ -202,16 +202,27 @@ export async function listAllOrders() {
 
 export type AdminOrderStatus = "confirmed" | "shipped" | "delivered" | "pending_payment" | "cancelled";
 
-export async function listAdminOrders(filters: { status?: AdminOrderStatus; from?: string; to?: string; page?: number; pageSize?: number } = {}) {
+export async function listAdminOrders(filters: { status?: AdminOrderStatus; from?: string; to?: string; orderId?: string; page?: number; pageSize?: number } = {}) {
   const pageSize = filters.pageSize ?? 10;
   const page = Math.max(1, filters.page ?? 1);
   const conditions = [];
   if (filters.status) conditions.push(eq(orders.status, filters.status));
   if (filters.from) conditions.push(gte(orders.createdAt, new Date(`${filters.from}T00:00:00.000Z`)));
   if (filters.to) conditions.push(lte(orders.createdAt, new Date(`${filters.to}T23:59:59.999Z`)));
+  const orderReference = filters.orderId?.trim();
+  if (orderReference) {
+    const orderId = orderReference.replace(/^#/, "").toLowerCase();
+    if (/^[0-9a-f]{8}$/.test(orderId)) {
+      conditions.push(sql`left(${orders.id}::text, 8) = ${orderId}`);
+    } else if (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(orderId)) {
+      conditions.push(eq(orders.id, orderId));
+    } else {
+      conditions.push(sql`false`);
+    }
+  }
   const where = conditions.length ? and(...conditions) : undefined;
   const [rows, [{ total }]] = await Promise.all([
-    getDb().select().from(orders).where(where).orderBy(desc(orders.createdAt)).limit(pageSize).offset((page - 1) * pageSize),
+    getDb().select().from(orders).where(where).orderBy(desc(orders.createdAt), desc(orders.id)).limit(pageSize).offset((page - 1) * pageSize),
     getDb().select({ total: count() }).from(orders).where(where)
   ]);
   return {

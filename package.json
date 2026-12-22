@@ -35,7 +35,8 @@
     "server-only": "^0.0.1",
     "sharp": "0.35.6",
     "svix": "^2.8.0",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "write-excel-file": "^4.1.21"
   },
   "devDependencies": {
     "tsx": "^4.23.15"
