@@ -17,6 +17,7 @@ export async function GET(request: Request) {
       status: status && statuses.includes(status as AdminOrderStatus) ? status as AdminOrderStatus : undefined,
       from: params.get("from") ?? undefined,
       to: params.get("to") ?? undefined,
+      orderId: params.get("orderId") ?? undefined,
       page
     }));
   } catch (error) {

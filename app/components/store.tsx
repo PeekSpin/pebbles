@@ -230,16 +230,15 @@ export function HomePage({ products: latestProducts, collectionTitleFontClassNam
           <Image src="/images/category-sarees.jpg" alt="Woman wearing a navy and gold saree beside plants" fill sizes="(max-width: 800px) 50vw, 25vw" />
           <span className="collection-tile-title">Sarees</span>
         </Link>
-        <Link className="category" href="/products?category=Tops">
+        <Link className="category" href={{ pathname: "/products", query: { category: "2 Pcs Kurti Set" } }}>
           <Image
-            className="category-tops-image"
-            src="/images/category-tops-floral.jpg"
-            alt="Woman wearing a blue floral top"
-            width={6000}
-            height={4000}
-            sizes="(max-width: 800px) max(360px, 60vw), max(630px, 30vw)"
+            src="/images/category-co-ord-set.jpg"
+            alt="Woman wearing a mustard printed kurti and dark green trousers"
+            fill
+            sizes="(max-width: 800px) 50vw, 25vw"
+            style={{ objectPosition: "center 20%" }}
           />
-          <span className="collection-tile-title">Tops</span>
+          <span className="collection-tile-title">Co-ord Set</span>
         </Link>
       </div>
       <div className="category-actions">
@@ -606,32 +605,43 @@ type AdminOrder = {
   items: Array<{ productName: string; size: string; quantity: number; colorName?: string | null }>;
 };
 
-export function OrderAdminTable({ page = 1, status, from, to }: { page?: number; status?: string; from?: string; to?: string }) {
+export function OrderAdminTable({ page = 1, status, from, to, orderId }: {
+  page?: number; status?: string; from?: string; to?: string; orderId?: string;
+}) {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const filters = new URLSearchParams();
+  if (status) filters.set("status", status);
+  if (from) filters.set("from", from);
+  if (to) filters.set("to", to);
+  if (orderId) filters.set("orderId", orderId);
+  const filterQuery = filters.toString();
+
   useEffect(() => {
-    const params = new URLSearchParams({ page: String(page) });
-    if (status) params.set("status", status);
-    if (from) params.set("from", from);
-    if (to) params.set("to", to);
+    const controller = new AbortController();
+    const params = new URLSearchParams(filterQuery);
+    params.set("page", String(page));
     setLoading(true);
     setError("");
-    fetch(`/api/admin/orders?${params}`).then(async (response) => {
+    fetch(`/api/admin/orders?${params}`, { signal: controller.signal, cache: "no-store" }).then(async (response) => {
       if (!response.ok) throw new Error("Unable to load orders");
       const result = await response.json() as { orders: AdminOrder[]; totalPages: number };
+      if (controller.signal.aborted) return;
       setOrders(result.orders);
       setTotalPages(result.totalPages);
-    }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Unable to load orders")).finally(() => setLoading(false));
-  }, [page, status, from, to]);
+    }).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Unable to load orders");
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [page, filterQuery]);
 
   const pageHref = (nextPage: number) => {
-    const params = new URLSearchParams();
-    if (status) params.set("status", status);
-    if (from) params.set("from", from);
-    if (to) params.set("to", to);
+    const params = new URLSearchParams(filterQuery);
     if (nextPage > 1) params.set("page", String(nextPage));
     return `/admin/orders?${params}`;
   };
